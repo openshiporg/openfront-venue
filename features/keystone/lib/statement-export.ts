@@ -3,7 +3,8 @@
  * (PDF 1.4, built-in Helvetica, one text stream per page) so there is no rendering dependency.
  */
 export type ExportRow = { label: string; kind?: string; rule?: string; amountCents: number };
-export type ExportDoc = { title: string; subtitle: string[]; rows: ExportRow[]; totalLabel: string; totalCents: number; footer: string[] };
+/** `plain`: a document with no money (the day sheet); rows and the total print without amounts. */
+export type ExportDoc = { title: string; subtitle: string[]; rows: ExportRow[]; totalLabel: string; totalCents: number; footer: string[]; plain?: boolean };
 
 const usd = (c: number) => `${c < 0 ? '-' : ''}$${(Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const cell = (v: string) => (/[",\n\r]/.test(v) || /^[=+\-@\t]/.test(v) ? `"${(/^[=+\-@\t]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"` : v);
@@ -35,13 +36,15 @@ export function statementPdf(doc: ExportDoc): Buffer {
   for (const s of doc.subtitle) ops.push({ x: 50, size: 10, text: s, gap: 14 });
   ops.push({ x: 50, size: 10, text: '', gap: 10 });
   for (const r of doc.rows) {
-    ops.push({ x: 50, size: 10, bold: true, text: r.label, gap: 0 });
-    ops.push({ x: 545, size: 10, bold: true, text: usd(r.amountCents), right: true, gap: 13 });
+    ops.push({ x: 50, size: 10, bold: true, text: r.label, gap: doc.plain ? 13 : 0 });
+    if (!doc.plain) ops.push({ x: 545, size: 10, bold: true, text: usd(r.amountCents), right: true, gap: 13 });
     for (const w of wrap(r.rule || '', 95)) if (w) ops.push({ x: 62, size: 8, text: w, gap: 11 });
     ops.push({ x: 50, size: 4, text: '', gap: 4 });
   }
-  ops.push({ x: 50, size: 12, bold: true, text: doc.totalLabel, gap: 0 });
-  ops.push({ x: 545, size: 12, bold: true, text: usd(doc.totalCents), right: true, gap: 26 });
+  if (!doc.plain) {
+    ops.push({ x: 50, size: 12, bold: true, text: doc.totalLabel, gap: 0 });
+    ops.push({ x: 545, size: 12, bold: true, text: usd(doc.totalCents), right: true, gap: 26 });
+  } else ops.push({ x: 50, size: 10, text: '', gap: 12 });
   for (const f of doc.footer) for (const w of wrap(f, 100)) ops.push({ x: 50, size: 9, text: w, gap: 14 });
 
   const pages: string[] = []; let y = 792 - 56; let stream = '';

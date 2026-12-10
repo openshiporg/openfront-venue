@@ -5,7 +5,7 @@ export const permissionNames = [
   'canManageInventory', 'canManageOrders', 'canScanTickets', 'canManageSettlements',
   'canApproveAdjustments', 'canManageRooms', 'canManageContacts',
   'canManageInquiries', 'canManageVenueDeals', 'canManageAdvance', 'canManageStaff',
-  'canManageInsurance', 'canManageConnections', 'canManagePrivateEvents',
+  'canManageInsurance', 'canManageConnections', 'canManagePrivateEvents', 'canReadStaff',
 ] as const;
 export type Permission = typeof permissionNames[number];
 export type Session = { itemId: string; listKey: string; data: { name: string; email?: string; role?: { id: string; name: string } & Record<Permission, boolean> } };
@@ -20,7 +20,7 @@ const permissionActions: Record<Permission, string> = {
   canManageInventory: 'manage inventory', canManageOrders: 'manage orders', canScanTickets: 'scan tickets', canManageSettlements: 'manage settlements',
   canApproveAdjustments: 'approve adjustments', canManageRooms: 'manage rooms', canManageContacts: 'manage contacts',
   canManageInquiries: 'manage inquiries', canManageVenueDeals: 'manage venue deals', canManageAdvance: 'advance shows', canManageStaff: 'manage staff and shifts',
-  canManageInsurance: 'manage insurance certificates', canManageConnections: 'manage connections', canManagePrivateEvents: 'manage private events',
+  canManageInsurance: 'manage insurance certificates', canManageConnections: 'manage connections', canManagePrivateEvents: 'manage private events', canReadStaff: 'see staff and shifts',
 };
 export const permissionRefusal = (permission: Permission) => `Your role does not allow you to ${permissionActions[permission]}.`;
 export const commandAccess = { operation: { query: permissions.canAccessDashboard, create: () => false, update: () => false, delete: () => false } };

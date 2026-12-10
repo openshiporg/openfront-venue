@@ -17,7 +17,7 @@ export const CONSTRAINT_MESSAGES: Record<string, Rule> = {
   InventoryHold_quantity_positive: { code: 'VENUE_INVALID_QUANTITY', message: 'A hold must cover at least one ticket.' },
   ChartSection_capacity_non_negative: { code: 'VENUE_INVALID_CAPACITY', message: 'Capacity can’t be negative.' },
   Event_time_order: { code: TIME, message: 'Doors must open before the show, curfew must fall after it, and announce, presale and on-sale must be in that order.' },
-  PromoCode_window: { code: TIME, message: 'A promo must end after it starts.' },
+  PromoCode_window: { code: TIME, message: 'A promo must not end before it starts.' },
   Room_amounts_valid: { code: AMOUNT, message: 'Capacity and facility fees can’t be negative, and tax must be between 0% and 100%.' },
   Room_currency_code: CURRENCY,
   Room_timezone_valid: { code: 'VENUE_INVALID_TIMEZONE', message: 'That isn’t a recognised time zone (leave it blank to use UTC). Use a name such as America/Chicago.' },
@@ -90,6 +90,15 @@ export const CONSTRAINT_MESSAGES: Record<string, Rule> = {
   BarSales_report_key: { code: 'VENUE_DUPLICATE_REPORT', message: 'That POS report is already attached to another night.' },
   venue_settlement_party: { code: 'VENUE_INVALID_STATUS', message: 'A settlement is for the artist or the promoter.' },
   Room_name_city_key: { code: 'VENUE_DUPLICATE_NAME', message: 'A room with that name already exists in that city.', fields: ['city', 'name'] },
+  EventAdvance_event_key: { code: 'VENUE_DUPLICATE', message: 'This night already has a day sheet.' },
+  EventAdvance_publicTokenHash_key: { code: 'VENUE_DUPLICATE', message: 'That advance link is already in use. Send it again.' },
+  venue_advance_valid: { code: 'VENUE_INVALID_ADVANCE', message: 'A day sheet needs a known status, a revision of 1 or more, a link once sent, a typed name to confirm, counts of 0 or more and a merch commission from 0% to 100%.' },
+  venue_schedule_item_valid: { code: 'VENUE_INVALID_SCHEDULE', message: 'A running-order line needs a known kind and must not end before it starts.' },
+  venue_shift_valid: { code: 'VENUE_INVALID_SHIFT', message: 'A shift must end after it starts, at a rate of 0 or more, and clock out after clocking in.' },
+  venue_staff_valid: { code: 'VENUE_INVALID_STAFF', message: 'A staff member needs a name and an hourly rate of 0 or more.' },
+  venue_certificate_valid: { code: 'VENUE_INVALID_CERTIFICATE', message: 'A certificate needs a promoter or vendor, an insurer, a limit above zero and must end on or after it starts.' },
+  venue_approval_action: { code: 'VENUE_INVALID_APPROVAL', message: 'An approval is for a refund or an insurance override.' },
+  venue_staffing_settings: { code: 'VENUE_INVALID_SETTINGS', message: 'Staffing rules must be 1 or more and the insurance limit 0 or more.' },
 }
 
 type ErrorLink = {

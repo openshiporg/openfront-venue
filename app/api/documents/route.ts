@@ -2,6 +2,7 @@ import type { IncomingMessage } from 'node:http';
 import { keystoneContext } from '@/features/keystone/context';
 import { staffWithFiles } from '@/features/keystone/models/Document';
 import { storeDocument, MAX_DOCUMENT_BYTES } from '@/features/keystone/lib/documents';
+import { refreshAdvanceAfterRider } from '@/features/keystone/mutations/operations';
 import { isSameOrigin, issuerFromRequest } from '@/features/keystone/mcp-oauth/http';
 
 /** Upload one file (multipart field `file`, plus title, kind, eventId, venueDealId, promoterId). Staff who handle files; same-origin only. */
@@ -21,6 +22,8 @@ export async function POST(req: Request) {
       bytes: new Uint8Array(await file.arrayBuffer()), filename: file.name, mimeType: file.type,
       title: field('title') || undefined, kind: field('kind') || undefined, eventId: field('eventId'), venueDealId: field('venueDealId'), promoterId: field('promoterId'),
     });
+    // A rider is part of the day sheet: a new one after sending raises the advance's revision (W5).
+    if (doc.kind === 'rider' && field('eventId')) await refreshAdvanceAfterRider(context.sudo().prisma, field('eventId')!, String(context.session.itemId));
     return Response.json(doc, { status: 201 });
   } catch (e: any) {
     return Response.json({ error: e?.message || 'The file could not be stored.' }, { status: 400 });

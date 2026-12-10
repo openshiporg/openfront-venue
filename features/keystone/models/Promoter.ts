@@ -18,6 +18,7 @@ export const Promoter = list({
     venueDeal_promoter: relationship({ ref: 'VenueDeal.promoter', many: true }),
     event_promoter: relationship({ ref: 'Event.promoter', many: true }),
     document_promoter: relationship({ ref: 'Document.promoter', many: true }),
+    insuranceCertificate_promoter: relationship({ ref: 'InsuranceCertificate.promoter', many: true, access: { create: () => false, update: () => false } }),
     ...trackingFields,
   },
 });

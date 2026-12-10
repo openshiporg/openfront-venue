@@ -50,8 +50,8 @@ export async function BoxOfficePage({ searchParams }: { searchParams: Promise<{ 
         </section>
       ) : null}
       {pending.length ? (
-        <section className="space-y-2"><h2 className="text-sm font-medium">Refund approvals waiting</h2>
-          <Rows>{pending.map((a: any) => <Row key={a.id} title={money(a.amount)} status="pending" meta={`${a.reason} · requested by ${a.requestedBy?.name || 'unknown'}`} right={<ApprovalActions approvalId={a.id} />} />)}</Rows>
+        <section className="space-y-2"><h2 className="text-sm font-medium">Approvals waiting</h2>
+          <Rows>{pending.map((a: any) => <Row key={a.id} title={a.actionType === "insurance_override" ? "Open a rental without a valid certificate" : money(a.amount)} status="pending" meta={`${a.reason} · requested by ${a.requestedBy?.name || 'unknown'}`} right={<ApprovalActions approvalId={a.id} />} />)}</Rows>
         </section>
       ) : null}
       <Rows empty="No orders found.">

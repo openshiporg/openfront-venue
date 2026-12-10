@@ -1,4 +1,4 @@
-import { Inbox, CalendarDays, Ticket, Handshake, Store, ScanLine, FileSpreadsheet, Building2, Mic2, ReceiptText, Tag, CreditCard, Users, Settings, Link2, LucideIcon } from 'lucide-react'
+import { Inbox, CalendarDays, Ticket, Handshake, Store, ScanLine, FileSpreadsheet, Building2, Mic2, ReceiptText, Tag, CreditCard, Users, Settings, Link2, HardHat, ShieldCheck, LucideIcon } from 'lucide-react'
 
 export interface PlatformNavItem {
   title: string
@@ -28,6 +28,8 @@ export const platformNavItems: PlatformNavItem[] = [
   { title: 'Box office', href: '/platform/box-office', color: 'teal', description: 'Find orders, refund and transfer.', icon: Store, group: 'standalone', requires: ['canManageOrders', 'canIssueRefunds'] },
   { title: 'Door scan', href: '/platform/door', color: 'orange', description: 'Gate scanning and live admitted count.', icon: ScanLine, group: 'standalone', requires: ['canScanTickets'] },
   { title: 'Settlements', href: '/platform/settlements', color: 'emerald', description: 'Post-show settlement worksheets and sign-off.', icon: FileSpreadsheet, group: 'standalone', requires: ['canManageSettlements'] },
+  { title: 'Staff', href: '/platform/staff', color: 'amber', description: 'People, roles, certificates, shifts and the hours export.', icon: HardHat, group: 'standalone', requires: ['canManageStaff', 'canReadStaff'] },
+  { title: 'Insurance', href: '/platform/insurance', color: 'emerald', description: 'Promoters’ certificates of insurance and the rental doors check.', icon: ShieldCheck, group: 'standalone', requires: ['canManageInsurance', 'canManageEvents'] },
 
   { title: 'Rooms', href: '/platform/rooms', color: 'cyan', description: 'Rooms, configurations and seat maps.', icon: Building2, group: 'catalog' },
   { title: 'Contacts', href: '/platform/contacts', color: 'pink', description: 'Artists, agencies and promoters.', icon: Mic2, group: 'catalog' },

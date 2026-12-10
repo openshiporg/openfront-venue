@@ -203,7 +203,8 @@ async function actualsFor(tx: any, deal: any, entered: any): Promise<StatementAc
   const own = deal.issuer === 'own';
   const orders = own ? await tx.ticketOrder.findMany({ where: { eventId, hiddenAt: null, status: { in: ['paid', 'partially_refunded', 'comp'] } }, include: { ticketOrderLine_order: true } }) : [];
   const bar = await tx.barSales.findFirst({ where: { eventId } });
-  const shifts = tx.shift ? await tx.shift.findMany({ where: { eventId, status: { not: 'cancelled' } } }) : [];
+  // "From shifts" house expenses read clocked hours on shifts marked billable to the deal (W9).
+  const shifts = await tx.shift.findMany({ where: { eventId, billableToDeal: true, status: { in: ['clocked_in', 'completed'] } } });
   const deposits = (await tx.promoterPayment.aggregate({ where: { venueDealId: deal.id, kind: 'deposit', direction: 'in' }, _sum: { amountCents: true } }))._sum.amountCents || 0;
   const e = entered || {};
   const num = (v: any, label: string) => cents(v, label);

@@ -19,6 +19,7 @@ export const Artist = list({
   eventArtist_artist: relationship({ ref: 'EventArtist.artist', many: true }),
   dateHold_artist: relationship({ ref: 'DateHold.artist', many: true }),
   offer_artist: relationship({ ref: 'Offer.artist', many: true }),
+  scheduleItem_artist: relationship({ ref: 'ScheduleItem.artist', many: true, access: { create: () => false, update: () => false } }),
   ...trackingFields,
  }
 });

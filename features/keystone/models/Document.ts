@@ -4,7 +4,7 @@ import { trackingFields } from './trackingFields';
 import { permissions } from '../access';
 import { DOCUMENT_KINDS } from '../lib/documents';
 
-export const staffWithFiles = (args: any) => ['canManageEvents', 'canManageVenueDeals', 'canManageSettlements', 'canManageAdvance', 'canManageInsurance', 'canManagePrivateEvents']
+export const staffWithFiles = (args: any) => ['canManageEvents', 'canManageVenueDeals', 'canManageSettlements', 'canManageAdvance', 'canManageInsurance', 'canManagePrivateEvents', 'canApproveAdjustments']
   .some(p => (permissions as any)[p](args));
 const fixed = { access: { create: () => false, update: () => false } };
 
@@ -28,6 +28,8 @@ export const Document = list({
     promoter: relationship({ ref: 'Promoter.document_promoter', many: false, ...fixed }),
     barSales: relationship({ ref: 'BarSales.report', many: false }),
     uploadedBy: relationship({ ref: 'User.document_uploadedBy', many: false, ...fixed }),
+    insuranceCertificate_endorsement: relationship({ ref: 'InsuranceCertificate.endorsement', many: true, ...fixed }),
+    insuranceCertificate_certificate: relationship({ ref: 'InsuranceCertificate.certificate', many: true, ...fixed }),
     ...trackingFields,
   },
 });

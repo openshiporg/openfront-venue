@@ -97,6 +97,7 @@ export const User = list({
     ...relationsManagedBy({
       event_bookedBy: 'Event.bookedBy', inquiry_handledBy: 'Inquiry.handledBy', promoterPayment_recordedBy: 'PromoterPayment.recordedBy', barSales_recordedBy: 'BarSales.recordedBy', document_uploadedBy: 'Document.uploadedBy', inventoryHold_customer: 'InventoryHold.customer', ticketOrder_customer: 'TicketOrder.customer',
       scanEvent_scannedBy: 'ScanEvent.scannedBy', channelConnection_startedBy: 'ChannelConnection.startedBy', externalTicketBatch_importedBy: 'ExternalTicketBatch.importedBy', guestListEntry_addedBy: 'GuestListEntry.addedBy', settlementLine_approvedBy: 'SettlementLine.approvedBy', auditEvent_actor: 'AuditEvent.actor', storeSettings_manager: 'StoreSettings.manager',
+      staffMember_user: 'StaffMember.user', insuranceCertificate_recordedBy: 'InsuranceCertificate.recordedBy',
     }),
     ...trackingFields,
   },

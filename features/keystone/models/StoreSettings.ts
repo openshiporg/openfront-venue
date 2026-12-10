@@ -21,6 +21,13 @@ export const StoreSettings = list({
   challengeBusinessDays: integer({ defaultValue: 1, validation: { min: 0, max: 30 } }),
   challengeCountsWeekends: checkbox({ defaultValue: false }),
   holdExpiryDays: integer({ defaultValue: 7, validation: { min: 1, max: 365 } }),
+  // D13 insurance defaults: the per-occurrence limit a rental's certificate must carry, and whether the additional-insured endorsement is required.
+  insuranceRequiredLimitCents: integer({ defaultValue: 100000000, validation: { min: 0 } }),
+  insuranceEndorsementRequired: checkbox({ defaultValue: true }),
+  // D14 staffing check (NFPA 101 §12.7.6.1): one crowd manager from this attendance, then one per this many; the fire authority may allow a different ratio.
+  crowdManagerAssemblyThreshold: integer({ defaultValue: 50, validation: { min: 1, max: 100000 } }),
+  crowdManagerRatio: integer({ defaultValue: 250, validation: { min: 1, max: 100000 } }),
+  guestsPerBartender: integer({ defaultValue: 40, validation: { min: 1, max: 10000 } }),
   ...storeLogoFields,
   ...trackingFields,
  }

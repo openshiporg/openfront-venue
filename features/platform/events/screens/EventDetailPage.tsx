@@ -12,9 +12,10 @@ import { ActionButton } from '../../components/ActionButton';
 import { OfferEditor } from '../../deals/components/OfferEditor';
 import { OfferActions } from '../../deals/components/OfferActions';
 import { Page, Row, Rows, Stat, StatusLabel } from '../../components/ui-bits';
+import { AdvanceEditor, SendAdvance, RiderUpload, ShiftEditor, ShiftActions, ExpectedAttendance, InsuranceOverride } from '../components/OperationsEditors';
 import { cn } from '@/lib/utils';
 
-const TABS = ['overview', 'tickets', 'billing', 'pricing', 'seating', 'orders', 'expenses', 'settlement'];
+const TABS = ['overview', 'tickets', 'advance', 'staffing', 'billing', 'pricing', 'seating', 'orders', 'expenses', 'settlement'];
 const PRICING_OPEN = ['hold', 'announced', 'presale', 'on_sale', 'sold_out', 'postponed', 'doors'];
 const OFFER_FIELDS = 'id status version dealType guaranteeCents percentageBps promoterProfitBps expenseCapCents merchSplitBps hardMerchSplitBps hospitalityRiderCents depositCents depositDueAt radiusClause breakevenBasis notes acceptedTerms artist { id name }';
 const SEAT_COLOR: Record<string, string> = { open: 'bg-emerald-500', held: 'bg-amber-500', sold: 'bg-zinc-800 dark:bg-zinc-200', killed: 'bg-red-500', comp: 'bg-sky-500', reserved_hold: 'bg-violet-500' };
@@ -23,7 +24,7 @@ export async function EventDetailPage({ params, searchParams }: { params: Promis
   const { id } = await params; const { tab = 'overview' } = await searchParams;
   if (!TABS.includes(tab)) notFound();
   // Each action shows only to a role its command accepts; values a role cannot read are not shown at all.
-  const can = await roleFlags(...new Set(['canManageEvents', 'canManageDeals', 'canManageSettlements', ...grossReaders]));
+  const can = await roleFlags(...new Set(['canManageEvents', 'canManageDeals', 'canManageSettlements', 'canManageAdvance', 'canManageStaff', 'canReadStaff', 'canManageInsurance', 'canApproveAdjustments', 'canScanTickets', ...grossReaders]));
   const seesGross = grossReaders.some((p) => can[p]);
   const data = await gql(`query($id: ID!) { event(where: { id: $id }) {
     id title status showAt doorsAt curfewAt ageRestriction onSaleAt description sold held kills open ${seesGross ? 'gross' : ''} room { name city timezone } seatingChart { name version chartSection_chart(orderBy: [{ sort: asc }]) { id name kind capacity } }
@@ -56,6 +57,25 @@ export async function EventDetailPage({ params, searchParams }: { params: Promis
     outsideCount: externalTicketsCount(where: { event: { id: { equals: $id } } })
     guests: guestListEntries(where: { event: { id: { equals: $id } }, status: { not: { equals: "removed" } } }, orderBy: [{ name: asc }], take: 500) { id name plusOnes admittedCount addedFor note status }
     connections: channelConnections(where: { status: { equals: "connected" } }) { id kind siblingName issuer status } }`, { id }).catch(() => null) : null;
+  const advReader = can.canManageAdvance || can.canManageEvents || can.canScanTickets || can.canManageStaff;
+  const fileReader = ['canManageEvents', 'canManageVenueDeals', 'canManageSettlements', 'canManageAdvance', 'canManageInsurance', 'canApproveAdjustments'].some((p) => can[p]);
+  const insuranceReader = ['canManageInsurance', 'canManageEvents', 'canScanTickets', 'canManageVenueDeals', 'canApproveAdjustments'].some((p) => can[p]);
+  // Advance tab (W5): the day sheet, its running order and riders. Staffing tab (W9, D14): shifts and the check. The overview shows both checks and the insurance gate (D13).
+  const ops = ['overview', 'advance', 'staffing'].includes(tab) ? await gql(`query($id: ID!) {
+    ${advReader ? `adv: eventAdvances(where: { event: { id: { equals: $id } } }, take: 1) { id status revision securityCount credentials guestListAllowance merchLocation merchSeller merchCommissionBps settlementContact settlementMethod houseRules notes sentAt confirmedByName confirmedAt confirmedRevision }` : ''}
+    ${advReader && tab === 'advance' ? 'schedule: scheduleItems(where: { event: { id: { equals: $id } } }, orderBy: [{ startsAt: asc }], take: 60) { id kind label startsAt endsAt artist { id name } }' : ''}
+    ${fileReader && tab === 'advance' ? 'riders: documents(where: { event: { id: { equals: $id } }, kind: { equals: "rider" } }, orderBy: [{ createdAt: asc }], take: 20) { id title filename sizeBytes }' : ''}
+    ${(can.canManageStaff || can.canReadStaff || can.canManageEvents) ? 'staffing: staffingCheck(eventId: $id)' : ''}
+    ${insuranceReader ? 'insurance: insuranceCheck(eventId: $id)' : ''}
+    ${tab === 'staffing' && (can.canManageStaff || can.canReadStaff) ? `shifts: shifts(where: { event: { id: { equals: $id } } }, orderBy: [{ startsAt: asc }], take: 200) { id role status startsAt endsAt rateCents clockIn clockOut billableToDeal staffMember { id name crowdManagerCertifiedUntil } }
+    people: staffMembers(where: { active: { equals: true } }, orderBy: [{ name: asc }], take: 300) { id name roles hourlyRateCents }` : ''}
+    ev: event(where: { id: $id }) { expectedAttendance }
+  }`, { id }) : null;
+  const advArtists = tab === 'advance' ? (await gql(`query($id: ID!) { eventArtists(where: { event: { id: { equals: $id } } }, orderBy: [{ position: asc }], take: 50) { artist { id name } } }`, { id })).eventArtists.map((x: any) => ({ value: x.artist?.id, label: x.artist?.name })).filter((x: any) => x.value) : [];
+  const zone = e.room?.timezone || 'UTC';
+  const adv = ops?.adv?.[0] || null;
+  const staffing = ops?.staffing || null;
+  const insurance = ops?.insurance || null;
   const bySection: Record<string, any[]> = {};
   for (const s of seats) (bySection[s.seat?.chartSection?.name || 'Seats'] ||= []).push(s);
   const base = `/dashboard/platform/events/${id}`;
@@ -66,7 +86,41 @@ export async function EventDetailPage({ params, searchParams }: { params: Promis
         {TABS.map((t) => <Link key={t} href={`${base}?tab=${t}`} className={cn('whitespace-nowrap rounded-md px-3 py-1.5 text-sm capitalize', tab === t ? 'bg-background font-medium shadow-sm' : 'text-muted-foreground')}>{t}</Link>)}
       </div></div>
       {tab === 'overview' && <div className="grid grid-cols-2 gap-3 sm:grid-cols-4"><Stat name="Sold" value={e.sold} /><Stat name="Held" value={e.held} /><Stat name="Open" value={e.open} />{seesGross ? <Stat name="Gross" value={money(e.gross)} /> : null}
-        <Stat name="Doors" value={when(e.doorsAt, e.room?.timezone)} /><Stat name="Curfew" value={when(e.curfewAt, e.room?.timezone)} /><Stat name="Age" value={label(e.ageRestriction)} /><Stat name="Chart" value={e.seatingChart ? `${e.seatingChart.name} v${e.seatingChart.version}` : ''} /></div>}
+        <Stat name="Doors" value={when(e.doorsAt, e.room?.timezone)} /><Stat name="Curfew" value={when(e.curfewAt, e.room?.timezone)} /><Stat name="Age" value={label(e.ageRestriction)} /><Stat name="Chart" value={e.seatingChart ? `${e.seatingChart.name} v${e.seatingChart.version}` : ''} />
+        <Stat name="Advance" value={adv ? `${label(adv.status)} r${adv.revision}` : 'not started'} />
+        {staffing ? <Stat name="Crowd managers" value={`${staffing.crowdManagers.scheduled} of ${staffing.crowdManagers.required}`} /> : null}
+        <Stat name="Insurance" value={insurance ? (!insurance.required ? 'not required' : insurance.ok ? 'valid on the day' : 'missing') : ''} /></div>}
+      {tab === 'overview' && insurance?.required && !insurance.ok && <section className="space-y-2 rounded-lg border border-amber-500/50 p-4">
+        <h2 className="text-sm font-medium">This rental cannot open doors yet</h2>
+        <p className="text-sm text-muted-foreground">{insurance.gaps.join('; ')}. File a certificate under <Link className="underline" href="/dashboard/platform/insurance">Insurance</Link>{can.canManageEvents ? ', or ask a manager to approve opening without one.' : '.'}</p>
+        {can.canManageEvents && ['on_sale', 'sold_out'].includes(e.status) ? <InsuranceOverride eventId={e.id} approval={insurance.override || null} /> : null}
+      </section>}
+      {tab === 'overview' && staffing && !staffing.ok && <p className="rounded-lg border border-amber-500/50 p-3 text-sm">Staffing: {staffing.problems.join('; ')}.</p>}
+      {tab === 'advance' && ops && <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <StatusLabel status={adv?.status || 'draft'} />
+          <span>{adv ? `Revision ${adv.revision}` : 'Not started'}</span>
+          {adv?.status === 'confirmed' ? <span>Confirmed by {adv.confirmedByName} on {String(adv.confirmedAt).slice(0, 10)}</span> : adv?.confirmedRevision ? <span className="text-muted-foreground">Revision {adv.confirmedRevision} was confirmed; changed since</span> : null}
+          <a className="underline" href={`/api/events/${e.id}/day-sheet?format=pdf`}>Export day sheet (PDF)</a>
+          <a className="underline" href={`/api/events/${e.id}/day-sheet?format=csv`}>CSV</a>
+        </div>
+        {can.canManageAdvance && adv ? <SendAdvance eventId={e.id} sent={adv.status !== 'draft'} /> : null}
+        <AdvanceEditor eventId={e.id} zone={zone} advance={adv} schedule={ops.schedule || []} artists={advArtists} disabled={!can.canManageAdvance || ['completed', 'settling', 'settled', 'cancelled'].includes(e.status)} />
+        <section className="space-y-2"><h2 className="text-sm font-medium">Riders</h2>
+          <Rows empty="No riders attached.">{(ops.riders || []).map((d: any) => <Row key={d.id} title={<a className="underline" href={`/api/documents/${d.id}`}>{d.title}</a>} meta={d.filename} />)}</Rows>
+          {can.canManageAdvance ? <RiderUpload eventId={e.id} /> : null}
+        </section>
+      </div>}
+      {tab === 'staffing' && ops && <div className="space-y-4">
+        {staffing ? <section className="space-y-2 rounded-lg border p-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4"><Stat name="Expected" value={`${staffing.expected} (${staffing.basis})`} /><Stat name="Crowd managers" value={`${staffing.crowdManagers.scheduled} of ${staffing.crowdManagers.required}`} /><Stat name="Issued" value={staffing.issued} /><Stat name="Rule" value={`1 from ${staffing.rules.assemblyThreshold}, 1 per ${staffing.rules.crowdManagerRatio}`} /></div>
+          {staffing.problems.length ? <ul className="list-disc pl-5 text-sm">{staffing.problems.map((p: string) => <li key={p}>{p}</li>)}</ul> : <p className="text-sm">Staffing check passes.</p>}
+          {can.canManageStaff || can.canManageEvents ? <ExpectedAttendance eventId={e.id} value={ops.ev?.expectedAttendance ?? null} /> : null}
+        </section> : null}
+        <div className="flex flex-wrap gap-3 text-sm"><a className="underline" href={`/api/shifts/hours?eventId=${e.id}&from=${String(e.showAt || '').slice(0, 10) && new Date(+new Date(e.showAt) - 2 * 86400000).toISOString().slice(0, 10)}&to=${e.showAt ? new Date(+new Date(e.showAt) + 2 * 86400000).toISOString().slice(0, 10) : ''}`}>Export hours (CSV)</a><Link className="underline" href="/dashboard/platform/staff">Staff</Link></div>
+        {ops.shifts ? <Rows empty="No shifts on this night.">{ops.shifts.map((s: any) => <Row key={s.id} title={`${s.staffMember?.name || 'Unknown'} · ${label(s.role)}`} status={s.status} meta={`${when(s.startsAt, zone)} to ${when(s.endsAt, zone)}${s.clockIn ? ` · in ${when(s.clockIn, zone)}` : ''}${s.clockOut ? ` · out ${when(s.clockOut, zone)}` : ''} · ${money(s.rateCents)}/h${s.billableToDeal ? '' : ' · not billed'}`} right={can.canManageStaff ? <ShiftActions shift={s} zone={zone} /> : null} />)}</Rows> : <p className="text-sm text-muted-foreground">Shifts are visible to staff managers.</p>}
+        {can.canManageStaff && ops.people && e.status !== 'cancelled' ? <ShiftEditor eventId={e.id} zone={zone} people={ops.people} defaultStart={e.doorsAt ? new Date(+new Date(e.doorsAt) - 3600000).toISOString() : e.showAt} defaultEnd={e.curfewAt || (e.showAt ? new Date(+new Date(e.showAt) + 4 * 3600000).toISOString() : '')} /> : null}
+      </div>}
       {tab === 'tickets' && sources && <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-6"><Stat name="Sold here" value={sources.issued.ownSold} /><Stat name="Comps" value={sources.issued.comps} /><Stat name="Connected seller" value={sources.issued.connectedSold} /><Stat name="Imported" value={sources.issued.imported} /><Stat name="Guest list" value={sources.issued.guestList} /><Stat name="Issued / capacity" value={`${sources.issued.total} / ${sources.issued.capacity || '–'}`} /></div>
         {sources.issued.over ? <p role="alert" className="rounded-lg border-2 border-amber-600 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">Issued is {sources.issued.overBy} over the capacity of this configuration. Every seller’s tickets count against the same room.</p> : null}

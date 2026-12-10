@@ -24,7 +24,8 @@ export async function command(context: any, input: { operation: string; idempote
     const result = await run(tx);
     await updateIdempotencyAttempt(tx, attempt.id, 'completed', result, 200);
     return result;
-  }, { timeout: 30000 });
+  // Bound both pool acquisition and execution for remote PostgreSQL connections.
+  }, { maxWait: 30000, timeout: 120000 });
 }
 export async function transition(tx: any, model: string, id: string, expected: string, next: string, actor: string | null, reason = '', extra: any = {}) {
   const count = await tx[model].updateMany({ where: { id, status: expected }, data: { status: next, ...extra } });

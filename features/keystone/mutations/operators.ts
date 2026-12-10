@@ -1,3 +1,4 @@
+import { assertInsuranceForDoors } from './operations';
 import { permissions, permissionRefusal, type Permission } from '../access';
 import { command, transition } from '../lib/transaction';
 import { appendAuditEvent } from '../lib/audit';
@@ -63,6 +64,8 @@ export function operator(operation: string) {
         const event = await tx.event.findUnique({ where: { id: eventId } });
         if (!event) throw new Error('Event not found');
         assertEventTransition(event.status, input.status, input.reason, event.showAt);
+        // D13: a rental opens doors only with a certificate valid on the day, or a manager's approved override (consumed here).
+        const insurance = input.status === 'doors' ? await assertInsuranceForDoors(tx, eventId, actor, input.approvalId) : null;
         if (['presale', 'on_sale'].includes(input.status)) {
           const levels = await tx.priceLevel.findMany({ where: { eventId, status: 'active' } });
           if (!levels.length) throw new Error('Active pricing required before opening sales');
@@ -70,7 +73,7 @@ export function operator(operation: string) {
         // opening sales now means general sale starts now, not at a later stored on-sale time
         const opensNow = input.status === 'on_sale' && event.onSaleAt && event.onSaleAt > new Date();
         await transition(tx, 'event', eventId, event.status, input.status, actor, input.reason || '', opensNow ? { onSaleAt: new Date() } : {});
-        return { id: eventId, status: input.status };
+        return { id: eventId, status: input.status, ...(insurance?.override ? { insuranceOverride: insurance.override } : {}) };
       }
       if (operation === 'publishEvent') {
         const event = await tx.event.findUnique({ where: { id: eventId }, include: { seatingChart: true } });

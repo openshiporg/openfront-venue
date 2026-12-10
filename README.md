@@ -1,3 +1,9 @@
+# Openfront Venue
+
+Venue is the operating system for a venue operator: manage the room calendar, outside promoters and venue-hire deals, event advances, insurance, staff, box office and admission at your own spaces. Concerts is the promoter's operating system: book talent and tours across owned or partner venues, sell tickets, and settle artist deals after the show. They share ticketing and settlement foundations, but Venue owns the room and its operational obligations; Concerts owns the promotion and artist relationship.
+
+**Deployment status:** Venue is not public yet. The Concerts links below describe the upstream product, not a Venue deployment.
+
 ![openfront-concerts](.github/logo.svg)
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fopenshiporg%2Fopenfront-concerts&env=DATABASE_URL%2CSESSION_SECRET)

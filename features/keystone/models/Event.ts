@@ -61,6 +61,12 @@ export const Event = list({
   externalTicketBatch_event: relationship({ ref: 'ExternalTicketBatch.event', many: true, ...setByCommand }),
   externalTicket_event: relationship({ ref: 'ExternalTicket.event', many: true, ...setByCommand }),
   guestListEntry_event: relationship({ ref: 'GuestListEntry.event', many: true, ...setByCommand }),
+  // Advancing and staffing (D9, D14). The staffing and insurance checks are queries: staffingCheck(eventId), insuranceCheck(eventId).
+  advance: relationship({ ref: 'EventAdvance.event', many: false, ...setByCommand }),
+  scheduleItem_event: relationship({ ref: 'ScheduleItem.event', many: true, ...setByCommand }),
+  shift_event: relationship({ ref: 'Shift.event', many: true, ...setByCommand }),
+  // The attendance the staffing check plans for; empty means the configuration's capacity.
+  expectedAttendance: integer({ validation: { min: 0 } }),
   // D15: everyone let in or entitled to come in, from every seller, against the configuration's capacity.
   totalIssued: virtual({ field: graphql.field({ type: graphql.Int, async resolve(item: any, args, context) { return (await issuedCounts(context.prisma, item.id)).total; } }) }),
   sold: virtual({ field: graphql.field({ type: graphql.Int, async resolve(item, args, context) { const r = await context.prisma.priceLevel.aggregate({ where: { eventId: item.id }, _sum: { sold: true } }); return r._sum.sold ?? 0; } }) }),

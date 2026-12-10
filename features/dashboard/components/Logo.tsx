@@ -1,13 +1,6 @@
 import React from "react";
 import { cn } from "@/lib/utils";
-import { Space_Grotesk } from "next/font/google";
 import { Slash, X } from "lucide-react";
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  display: "swap",
-  adjustFontFallback: false,
-});
 
 interface LogoIconProps {
   className?: string;
@@ -62,7 +55,7 @@ interface LogoProps {
 
 export const Logo = ({ className, name }: LogoProps) => {
   return (
-    <div className={cn(spaceGrotesk.className, className)}>
+    <div className={cn("font-sans", className)}>
       <div className="flex items-center gap-2 text-zinc-700 dark:text-white">
         <LogoIcon className="size-5 mb-1" suffix="-full" />
           <h1 className="mb-1 font-bold tracking-tight text-xl">{name || 'Openfront Venue'}</h1>

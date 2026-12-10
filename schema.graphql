@@ -566,6 +566,587 @@ input GuestListEntryCreateInput {
   updatedAt: DateTime
 }
 
+type EventAdvance {
+  id: ID!
+  event: Event
+  status: String
+  revision: Int
+  securityCount: Int
+  credentials: String
+  guestListAllowance: Int
+  merchLocation: String
+  merchSeller: String
+  merchCommissionBps: Int
+  settlementContact: String
+  settlementMethod: String
+  houseRules: String
+  notes: String
+  contentHash: String
+  sentAt: DateTime
+  confirmedByName: String
+  confirmedAt: DateTime
+  confirmedRevision: Int
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input EventAdvanceWhereUniqueInput {
+  id: ID
+  event: EventWhereUniqueInput
+}
+
+input EventAdvanceWhereInput {
+  AND: [EventAdvanceWhereInput!]
+  OR: [EventAdvanceWhereInput!]
+  NOT: [EventAdvanceWhereInput!]
+  id: IDFilter
+  event: EventWhereInput
+  status: StringFilter
+  revision: IntNullableFilter
+  securityCount: IntNullableFilter
+  credentials: StringFilter
+  guestListAllowance: IntNullableFilter
+  merchLocation: StringFilter
+  merchSeller: StringNullableFilter
+  merchCommissionBps: IntNullableFilter
+  settlementContact: StringFilter
+  settlementMethod: StringFilter
+  houseRules: StringFilter
+  notes: StringFilter
+  contentHash: StringFilter
+  sentAt: DateTimeNullableFilter
+  confirmedByName: StringFilter
+  confirmedAt: DateTimeNullableFilter
+  confirmedRevision: IntNullableFilter
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+}
+
+input EventAdvanceOrderByInput {
+  id: OrderDirection
+  status: OrderDirection
+  revision: OrderDirection
+  securityCount: OrderDirection
+  credentials: OrderDirection
+  guestListAllowance: OrderDirection
+  merchLocation: OrderDirection
+  merchSeller: OrderDirection
+  merchCommissionBps: OrderDirection
+  settlementContact: OrderDirection
+  settlementMethod: OrderDirection
+  houseRules: OrderDirection
+  notes: OrderDirection
+  contentHash: OrderDirection
+  sentAt: OrderDirection
+  confirmedByName: OrderDirection
+  confirmedAt: OrderDirection
+  confirmedRevision: OrderDirection
+  createdAt: OrderDirection
+  updatedAt: OrderDirection
+}
+
+input EventAdvanceUpdateInput {
+  event: EventRelateToOneForUpdateInput
+  status: String
+  revision: Int
+  securityCount: Int
+  credentials: String
+  guestListAllowance: Int
+  merchLocation: String
+  merchSeller: String
+  merchCommissionBps: Int
+  settlementContact: String
+  settlementMethod: String
+  houseRules: String
+  notes: String
+  contentHash: String
+  sentAt: DateTime
+  confirmedByName: String
+  confirmedAt: DateTime
+  confirmedRevision: Int
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input EventAdvanceUpdateArgs {
+  where: EventAdvanceWhereUniqueInput!
+  data: EventAdvanceUpdateInput!
+}
+
+input EventAdvanceCreateInput {
+  event: EventRelateToOneForCreateInput
+  status: String
+  revision: Int
+  securityCount: Int
+  credentials: String
+  guestListAllowance: Int
+  merchLocation: String
+  merchSeller: String
+  merchCommissionBps: Int
+  settlementContact: String
+  settlementMethod: String
+  houseRules: String
+  notes: String
+  contentHash: String
+  sentAt: DateTime
+  confirmedByName: String
+  confirmedAt: DateTime
+  confirmedRevision: Int
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+type ScheduleItem {
+  id: ID!
+  event: Event
+  kind: String
+  label: String
+  startsAt: DateTime
+  endsAt: DateTime
+  artist: Artist
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input ScheduleItemWhereUniqueInput {
+  id: ID
+}
+
+input ScheduleItemWhereInput {
+  AND: [ScheduleItemWhereInput!]
+  OR: [ScheduleItemWhereInput!]
+  NOT: [ScheduleItemWhereInput!]
+  id: IDFilter
+  event: EventWhereInput
+  kind: StringFilter
+  label: StringFilter
+  startsAt: DateTimeFilter
+  endsAt: DateTimeNullableFilter
+  artist: ArtistWhereInput
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+}
+
+input ScheduleItemOrderByInput {
+  id: OrderDirection
+  kind: OrderDirection
+  label: OrderDirection
+  startsAt: OrderDirection
+  endsAt: OrderDirection
+  createdAt: OrderDirection
+  updatedAt: OrderDirection
+}
+
+input ScheduleItemUpdateInput {
+  event: EventRelateToOneForUpdateInput
+  kind: String
+  label: String
+  startsAt: DateTime
+  endsAt: DateTime
+  artist: ArtistRelateToOneForUpdateInput
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input ArtistRelateToOneForUpdateInput {
+  create: ArtistCreateInput
+  connect: ArtistWhereUniqueInput
+  disconnect: Boolean
+}
+
+input ScheduleItemUpdateArgs {
+  where: ScheduleItemWhereUniqueInput!
+  data: ScheduleItemUpdateInput!
+}
+
+input ScheduleItemCreateInput {
+  event: EventRelateToOneForCreateInput
+  kind: String
+  label: String
+  startsAt: DateTime
+  endsAt: DateTime
+  artist: ArtistRelateToOneForCreateInput
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input ArtistRelateToOneForCreateInput {
+  create: ArtistCreateInput
+  connect: ArtistWhereUniqueInput
+}
+
+type StaffMember {
+  id: ID!
+  name: String
+  user: User
+  phone: String
+  email: String
+  roles: [String!]
+  hourlyRateCents: Int
+  crowdManagerCertifiedUntil: CalendarDay
+  active: Boolean
+  shift_staffMember(where: ShiftWhereInput! = {}, orderBy: [ShiftOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ShiftWhereUniqueInput): [Shift!]
+  shift_staffMemberCount(where: ShiftWhereInput! = {}): Int
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+scalar CalendarDay @specifiedBy(url: "https://datatracker.ietf.org/doc/html/rfc3339#section-5.6")
+
+input StaffMemberWhereUniqueInput {
+  id: ID
+}
+
+input StaffMemberWhereInput {
+  AND: [StaffMemberWhereInput!]
+  OR: [StaffMemberWhereInput!]
+  NOT: [StaffMemberWhereInput!]
+  id: IDFilter
+  name: StringFilter
+  user: UserWhereInput
+  phone: StringFilter
+  email: StringFilter
+  hourlyRateCents: IntNullableFilter
+  crowdManagerCertifiedUntil: CalendarDayNullableFilter
+  active: BooleanFilter
+  shift_staffMember: ShiftManyRelationFilter
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+}
+
+input CalendarDayNullableFilter {
+  equals: CalendarDay
+  in: [CalendarDay!]
+  notIn: [CalendarDay!]
+  lt: CalendarDay
+  lte: CalendarDay
+  gt: CalendarDay
+  gte: CalendarDay
+  not: CalendarDayNullableFilter
+}
+
+input BooleanFilter {
+  equals: Boolean
+  not: BooleanFilter
+}
+
+input ShiftManyRelationFilter {
+  every: ShiftWhereInput
+  some: ShiftWhereInput
+  none: ShiftWhereInput
+}
+
+input StaffMemberOrderByInput {
+  id: OrderDirection
+  name: OrderDirection
+  phone: OrderDirection
+  email: OrderDirection
+  hourlyRateCents: OrderDirection
+  crowdManagerCertifiedUntil: OrderDirection
+  active: OrderDirection
+  createdAt: OrderDirection
+  updatedAt: OrderDirection
+}
+
+input StaffMemberUpdateInput {
+  name: String
+  user: UserRelateToOneForUpdateInput
+  phone: String
+  email: String
+  roles: [String!]
+  hourlyRateCents: Int
+  crowdManagerCertifiedUntil: CalendarDay
+  active: Boolean
+  shift_staffMember: ShiftRelateToManyForUpdateInput
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input ShiftRelateToManyForUpdateInput {
+  disconnect: [ShiftWhereUniqueInput!]
+  set: [ShiftWhereUniqueInput!]
+  create: [ShiftCreateInput!]
+  connect: [ShiftWhereUniqueInput!]
+}
+
+input StaffMemberUpdateArgs {
+  where: StaffMemberWhereUniqueInput!
+  data: StaffMemberUpdateInput!
+}
+
+input StaffMemberCreateInput {
+  name: String
+  user: UserRelateToOneForCreateInput
+  phone: String
+  email: String
+  roles: [String!]
+  hourlyRateCents: Int
+  crowdManagerCertifiedUntil: CalendarDay
+  active: Boolean
+  shift_staffMember: ShiftRelateToManyForCreateInput
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input ShiftRelateToManyForCreateInput {
+  create: [ShiftCreateInput!]
+  connect: [ShiftWhereUniqueInput!]
+}
+
+type Shift {
+  id: ID!
+  staffMember: StaffMember
+  event: Event
+  role: String
+  startsAt: DateTime
+  endsAt: DateTime
+  rateCents: Int
+  status: String
+  clockIn: DateTime
+  clockOut: DateTime
+  billableToDeal: Boolean
+  note: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input ShiftWhereUniqueInput {
+  id: ID
+}
+
+input ShiftWhereInput {
+  AND: [ShiftWhereInput!]
+  OR: [ShiftWhereInput!]
+  NOT: [ShiftWhereInput!]
+  id: IDFilter
+  staffMember: StaffMemberWhereInput
+  event: EventWhereInput
+  role: StringFilter
+  startsAt: DateTimeFilter
+  endsAt: DateTimeFilter
+  rateCents: IntFilter
+  status: StringFilter
+  clockIn: DateTimeNullableFilter
+  clockOut: DateTimeNullableFilter
+  billableToDeal: BooleanFilter
+  note: StringFilter
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+}
+
+input IntFilter {
+  equals: Int
+  in: [Int!]
+  notIn: [Int!]
+  lt: Int
+  lte: Int
+  gt: Int
+  gte: Int
+  not: IntFilter
+}
+
+input ShiftOrderByInput {
+  id: OrderDirection
+  role: OrderDirection
+  startsAt: OrderDirection
+  endsAt: OrderDirection
+  rateCents: OrderDirection
+  status: OrderDirection
+  clockIn: OrderDirection
+  clockOut: OrderDirection
+  billableToDeal: OrderDirection
+  note: OrderDirection
+  createdAt: OrderDirection
+  updatedAt: OrderDirection
+}
+
+input ShiftUpdateInput {
+  staffMember: StaffMemberRelateToOneForUpdateInput
+  event: EventRelateToOneForUpdateInput
+  role: String
+  startsAt: DateTime
+  endsAt: DateTime
+  rateCents: Int
+  status: String
+  clockIn: DateTime
+  clockOut: DateTime
+  billableToDeal: Boolean
+  note: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input StaffMemberRelateToOneForUpdateInput {
+  create: StaffMemberCreateInput
+  connect: StaffMemberWhereUniqueInput
+  disconnect: Boolean
+}
+
+input ShiftUpdateArgs {
+  where: ShiftWhereUniqueInput!
+  data: ShiftUpdateInput!
+}
+
+input ShiftCreateInput {
+  staffMember: StaffMemberRelateToOneForCreateInput
+  event: EventRelateToOneForCreateInput
+  role: String
+  startsAt: DateTime
+  endsAt: DateTime
+  rateCents: Int
+  status: String
+  clockIn: DateTime
+  clockOut: DateTime
+  billableToDeal: Boolean
+  note: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input StaffMemberRelateToOneForCreateInput {
+  create: StaffMemberCreateInput
+  connect: StaffMemberWhereUniqueInput
+}
+
+type InsuranceCertificate {
+  id: ID!
+  promoter: Promoter
+  vendorName: String
+  insurer: String
+  policyNumber: String
+  perOccurrenceCents: Int
+  aggregateCents: Int
+  validFrom: CalendarDay
+  validTo: CalendarDay
+  additionalInsured: Boolean
+  endorsement: Document
+  certificate: Document
+  recordedBy: User
+  voidedAt: DateTime
+  voidReason: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input InsuranceCertificateWhereUniqueInput {
+  id: ID
+}
+
+input InsuranceCertificateWhereInput {
+  AND: [InsuranceCertificateWhereInput!]
+  OR: [InsuranceCertificateWhereInput!]
+  NOT: [InsuranceCertificateWhereInput!]
+  id: IDFilter
+  promoter: PromoterWhereInput
+  vendorName: StringFilter
+  insurer: StringFilter
+  policyNumber: StringFilter
+  perOccurrenceCents: IntFilter
+  aggregateCents: IntNullableFilter
+  validFrom: CalendarDayFilter
+  validTo: CalendarDayFilter
+  additionalInsured: BooleanFilter
+  endorsement: DocumentWhereInput
+  certificate: DocumentWhereInput
+  recordedBy: UserWhereInput
+  voidedAt: DateTimeNullableFilter
+  voidReason: StringFilter
+  createdAt: DateTimeFilter
+  updatedAt: DateTimeFilter
+}
+
+input CalendarDayFilter {
+  equals: CalendarDay
+  in: [CalendarDay!]
+  notIn: [CalendarDay!]
+  lt: CalendarDay
+  lte: CalendarDay
+  gt: CalendarDay
+  gte: CalendarDay
+  not: CalendarDayFilter
+}
+
+input InsuranceCertificateOrderByInput {
+  id: OrderDirection
+  vendorName: OrderDirection
+  insurer: OrderDirection
+  policyNumber: OrderDirection
+  perOccurrenceCents: OrderDirection
+  aggregateCents: OrderDirection
+  validFrom: OrderDirection
+  validTo: OrderDirection
+  additionalInsured: OrderDirection
+  voidedAt: OrderDirection
+  voidReason: OrderDirection
+  createdAt: OrderDirection
+  updatedAt: OrderDirection
+}
+
+input InsuranceCertificateUpdateInput {
+  promoter: PromoterRelateToOneForUpdateInput
+  vendorName: String
+  insurer: String
+  policyNumber: String
+  perOccurrenceCents: Int
+  aggregateCents: Int
+  validFrom: CalendarDay
+  validTo: CalendarDay
+  additionalInsured: Boolean
+  endorsement: DocumentRelateToOneForUpdateInput
+  certificate: DocumentRelateToOneForUpdateInput
+  recordedBy: UserRelateToOneForUpdateInput
+  voidedAt: DateTime
+  voidReason: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input PromoterRelateToOneForUpdateInput {
+  create: PromoterCreateInput
+  connect: PromoterWhereUniqueInput
+  disconnect: Boolean
+}
+
+input DocumentRelateToOneForUpdateInput {
+  create: DocumentCreateInput
+  connect: DocumentWhereUniqueInput
+  disconnect: Boolean
+}
+
+input InsuranceCertificateUpdateArgs {
+  where: InsuranceCertificateWhereUniqueInput!
+  data: InsuranceCertificateUpdateInput!
+}
+
+input InsuranceCertificateCreateInput {
+  promoter: PromoterRelateToOneForCreateInput
+  vendorName: String
+  insurer: String
+  policyNumber: String
+  perOccurrenceCents: Int
+  aggregateCents: Int
+  validFrom: CalendarDay
+  validTo: CalendarDay
+  additionalInsured: Boolean
+  endorsement: DocumentRelateToOneForCreateInput
+  certificate: DocumentRelateToOneForCreateInput
+  recordedBy: UserRelateToOneForCreateInput
+  voidedAt: DateTime
+  voidReason: String
+  createdAt: DateTime
+  updatedAt: DateTime
+}
+
+input PromoterRelateToOneForCreateInput {
+  create: PromoterCreateInput
+  connect: PromoterWhereUniqueInput
+}
+
+input DocumentRelateToOneForCreateInput {
+  create: DocumentCreateInput
+  connect: DocumentWhereUniqueInput
+}
+
 type User {
   id: ID!
   name: String
@@ -604,6 +1185,10 @@ type User {
   auditEvent_actorCount(where: AuditEventWhereInput! = {}): Int
   storeSettings_manager(where: StoreSettingsWhereInput! = {}, orderBy: [StoreSettingsOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: StoreSettingsWhereUniqueInput): [StoreSettings!]
   storeSettings_managerCount(where: StoreSettingsWhereInput! = {}): Int
+  staffMember_user(where: StaffMemberWhereInput! = {}, orderBy: [StaffMemberOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: StaffMemberWhereUniqueInput): [StaffMember!]
+  staffMember_userCount(where: StaffMemberWhereInput! = {}): Int
+  insuranceCertificate_recordedBy(where: InsuranceCertificateWhereInput! = {}, orderBy: [InsuranceCertificateOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: InsuranceCertificateWhereUniqueInput): [InsuranceCertificate!]
+  insuranceCertificate_recordedByCount(where: InsuranceCertificateWhereInput! = {}): Int
   createdAt: DateTime
   updatedAt: DateTime
   passwordResetToken: PasswordState
@@ -644,6 +1229,8 @@ input UserWhereInput {
   settlementLine_approvedBy: SettlementLineManyRelationFilter
   auditEvent_actor: AuditEventManyRelationFilter
   storeSettings_manager: StoreSettingsManyRelationFilter
+  staffMember_user: StaffMemberManyRelationFilter
+  insuranceCertificate_recordedBy: InsuranceCertificateManyRelationFilter
   createdAt: DateTimeFilter
   updatedAt: DateTimeFilter
   passwordResetToken: PasswordFilter
@@ -723,6 +1310,18 @@ input StoreSettingsManyRelationFilter {
   none: StoreSettingsWhereInput
 }
 
+input StaffMemberManyRelationFilter {
+  every: StaffMemberWhereInput
+  some: StaffMemberWhereInput
+  none: StaffMemberWhereInput
+}
+
+input InsuranceCertificateManyRelationFilter {
+  every: InsuranceCertificateWhereInput
+  some: InsuranceCertificateWhereInput
+  none: InsuranceCertificateWhereInput
+}
+
 input PasswordFilter {
   isSet: Boolean!
 }
@@ -763,6 +1362,8 @@ input UserUpdateInput {
   settlementLine_approvedBy: SettlementLineRelateToManyForUpdateInput
   auditEvent_actor: AuditEventRelateToManyForUpdateInput
   storeSettings_manager: StoreSettingsRelateToManyForUpdateInput
+  staffMember_user: StaffMemberRelateToManyForUpdateInput
+  insuranceCertificate_recordedBy: InsuranceCertificateRelateToManyForUpdateInput
   createdAt: DateTime
   updatedAt: DateTime
   passwordResetToken: String
@@ -860,6 +1461,20 @@ input StoreSettingsRelateToManyForUpdateInput {
   connect: [StoreSettingsWhereUniqueInput!]
 }
 
+input StaffMemberRelateToManyForUpdateInput {
+  disconnect: [StaffMemberWhereUniqueInput!]
+  set: [StaffMemberWhereUniqueInput!]
+  create: [StaffMemberCreateInput!]
+  connect: [StaffMemberWhereUniqueInput!]
+}
+
+input InsuranceCertificateRelateToManyForUpdateInput {
+  disconnect: [InsuranceCertificateWhereUniqueInput!]
+  set: [InsuranceCertificateWhereUniqueInput!]
+  create: [InsuranceCertificateCreateInput!]
+  connect: [InsuranceCertificateWhereUniqueInput!]
+}
+
 input UserUpdateArgs {
   where: UserWhereUniqueInput!
   data: UserUpdateInput!
@@ -888,6 +1503,8 @@ input UserCreateInput {
   settlementLine_approvedBy: SettlementLineRelateToManyForCreateInput
   auditEvent_actor: AuditEventRelateToManyForCreateInput
   storeSettings_manager: StoreSettingsRelateToManyForCreateInput
+  staffMember_user: StaffMemberRelateToManyForCreateInput
+  insuranceCertificate_recordedBy: InsuranceCertificateRelateToManyForCreateInput
   createdAt: DateTime
   updatedAt: DateTime
   passwordResetToken: String
@@ -960,6 +1577,16 @@ input StoreSettingsRelateToManyForCreateInput {
   connect: [StoreSettingsWhereUniqueInput!]
 }
 
+input StaffMemberRelateToManyForCreateInput {
+  create: [StaffMemberCreateInput!]
+  connect: [StaffMemberWhereUniqueInput!]
+}
+
+input InsuranceCertificateRelateToManyForCreateInput {
+  create: [InsuranceCertificateCreateInput!]
+  connect: [InsuranceCertificateWhereUniqueInput!]
+}
+
 type Role {
   id: ID!
   name: String
@@ -989,6 +1616,7 @@ type Role {
   canManageInsurance: Boolean
   canManageConnections: Boolean
   canManagePrivateEvents: Boolean
+  canReadStaff: Boolean
   createdAt: DateTime
   updatedAt: DateTime
   assignedTo(where: UserWhereInput! = {}, orderBy: [UserOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: UserWhereUniqueInput): [User!]
@@ -1031,14 +1659,10 @@ input RoleWhereInput {
   canManageInsurance: BooleanFilter
   canManageConnections: BooleanFilter
   canManagePrivateEvents: BooleanFilter
+  canReadStaff: BooleanFilter
   createdAt: DateTimeFilter
   updatedAt: DateTimeFilter
   assignedTo: UserManyRelationFilter
-}
-
-input BooleanFilter {
-  equals: Boolean
-  not: BooleanFilter
 }
 
 input UserManyRelationFilter {
@@ -1076,6 +1700,7 @@ input RoleOrderByInput {
   canManageInsurance: OrderDirection
   canManageConnections: OrderDirection
   canManagePrivateEvents: OrderDirection
+  canReadStaff: OrderDirection
   createdAt: OrderDirection
   updatedAt: OrderDirection
 }
@@ -1108,6 +1733,7 @@ input RoleUpdateInput {
   canManageInsurance: Boolean
   canManageConnections: Boolean
   canManagePrivateEvents: Boolean
+  canReadStaff: Boolean
   createdAt: DateTime
   updatedAt: DateTime
   assignedTo: UserRelateToManyForUpdateInput
@@ -1153,6 +1779,7 @@ input RoleCreateInput {
   canManageInsurance: Boolean
   canManageConnections: Boolean
   canManagePrivateEvents: Boolean
+  canReadStaff: Boolean
   createdAt: DateTime
   updatedAt: DateTime
   assignedTo: UserRelateToManyForCreateInput
@@ -2008,6 +2635,8 @@ type Artist {
   dateHold_artistCount(where: DateHoldWhereInput! = {}): Int
   offer_artist(where: OfferWhereInput! = {}, orderBy: [OfferOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: OfferWhereUniqueInput): [Offer!]
   offer_artistCount(where: OfferWhereInput! = {}): Int
+  scheduleItem_artist(where: ScheduleItemWhereInput! = {}, orderBy: [ScheduleItemOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ScheduleItemWhereUniqueInput): [ScheduleItem!]
+  scheduleItem_artistCount(where: ScheduleItemWhereInput! = {}): Int
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -2032,6 +2661,7 @@ input ArtistWhereInput {
   eventArtist_artist: EventArtistManyRelationFilter
   dateHold_artist: DateHoldManyRelationFilter
   offer_artist: OfferManyRelationFilter
+  scheduleItem_artist: ScheduleItemManyRelationFilter
   createdAt: DateTimeFilter
   updatedAt: DateTimeFilter
 }
@@ -2046,6 +2676,12 @@ input OfferManyRelationFilter {
   every: OfferWhereInput
   some: OfferWhereInput
   none: OfferWhereInput
+}
+
+input ScheduleItemManyRelationFilter {
+  every: ScheduleItemWhereInput
+  some: ScheduleItemWhereInput
+  none: ScheduleItemWhereInput
 }
 
 input ArtistOrderByInput {
@@ -2074,6 +2710,7 @@ input ArtistUpdateInput {
   eventArtist_artist: EventArtistRelateToManyForUpdateInput
   dateHold_artist: DateHoldRelateToManyForUpdateInput
   offer_artist: OfferRelateToManyForUpdateInput
+  scheduleItem_artist: ScheduleItemRelateToManyForUpdateInput
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -2098,6 +2735,13 @@ input OfferRelateToManyForUpdateInput {
   connect: [OfferWhereUniqueInput!]
 }
 
+input ScheduleItemRelateToManyForUpdateInput {
+  disconnect: [ScheduleItemWhereUniqueInput!]
+  set: [ScheduleItemWhereUniqueInput!]
+  create: [ScheduleItemCreateInput!]
+  connect: [ScheduleItemWhereUniqueInput!]
+}
+
 input ArtistUpdateArgs {
   where: ArtistWhereUniqueInput!
   data: ArtistUpdateInput!
@@ -2116,6 +2760,7 @@ input ArtistCreateInput {
   eventArtist_artist: EventArtistRelateToManyForCreateInput
   dateHold_artist: DateHoldRelateToManyForCreateInput
   offer_artist: OfferRelateToManyForCreateInput
+  scheduleItem_artist: ScheduleItemRelateToManyForCreateInput
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -2133,6 +2778,11 @@ input EventArtistRelateToManyForCreateInput {
 input OfferRelateToManyForCreateInput {
   create: [OfferCreateInput!]
   connect: [OfferWhereUniqueInput!]
+}
+
+input ScheduleItemRelateToManyForCreateInput {
+  create: [ScheduleItemCreateInput!]
+  connect: [ScheduleItemWhereUniqueInput!]
 }
 
 type Event {
@@ -2205,6 +2855,12 @@ type Event {
   externalTicket_eventCount(where: ExternalTicketWhereInput! = {}): Int
   guestListEntry_event(where: GuestListEntryWhereInput! = {}, orderBy: [GuestListEntryOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: GuestListEntryWhereUniqueInput): [GuestListEntry!]
   guestListEntry_eventCount(where: GuestListEntryWhereInput! = {}): Int
+  advance: EventAdvance
+  scheduleItem_event(where: ScheduleItemWhereInput! = {}, orderBy: [ScheduleItemOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ScheduleItemWhereUniqueInput): [ScheduleItem!]
+  scheduleItem_eventCount(where: ScheduleItemWhereInput! = {}): Int
+  shift_event(where: ShiftWhereInput! = {}, orderBy: [ShiftOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ShiftWhereUniqueInput): [Shift!]
+  shift_eventCount(where: ShiftWhereInput! = {}): Int
+  expectedAttendance: Int
   totalIssued: Int
   sold: Int
   held: Int
@@ -2217,6 +2873,7 @@ type Event {
 
 input EventWhereUniqueInput {
   id: ID
+  advance: EventAdvanceWhereUniqueInput
 }
 
 input EventWhereInput {
@@ -2271,6 +2928,10 @@ input EventWhereInput {
   externalTicketBatch_event: ExternalTicketBatchManyRelationFilter
   externalTicket_event: ExternalTicketManyRelationFilter
   guestListEntry_event: GuestListEntryManyRelationFilter
+  advance: EventAdvanceWhereInput
+  scheduleItem_event: ScheduleItemManyRelationFilter
+  shift_event: ShiftManyRelationFilter
+  expectedAttendance: IntNullableFilter
   createdAt: DateTimeFilter
   updatedAt: DateTimeFilter
 }
@@ -2341,6 +3002,7 @@ input EventOrderByInput {
   externalSellerName: OrderDirection
   connectedSold: OrderDirection
   connectedSoldAt: OrderDirection
+  expectedAttendance: OrderDirection
   createdAt: OrderDirection
   updatedAt: OrderDirection
 }
@@ -2394,14 +3056,12 @@ input EventUpdateInput {
   externalTicketBatch_event: ExternalTicketBatchRelateToManyForUpdateInput
   externalTicket_event: ExternalTicketRelateToManyForUpdateInput
   guestListEntry_event: GuestListEntryRelateToManyForUpdateInput
+  advance: EventAdvanceRelateToOneForUpdateInput
+  scheduleItem_event: ScheduleItemRelateToManyForUpdateInput
+  shift_event: ShiftRelateToManyForUpdateInput
+  expectedAttendance: Int
   createdAt: DateTime
   updatedAt: DateTime
-}
-
-input PromoterRelateToOneForUpdateInput {
-  create: PromoterCreateInput
-  connect: PromoterWhereUniqueInput
-  disconnect: Boolean
 }
 
 input EventExpenseRelateToManyForUpdateInput {
@@ -2459,6 +3119,12 @@ input ChannelConnectionRelateToOneForUpdateInput {
   disconnect: Boolean
 }
 
+input EventAdvanceRelateToOneForUpdateInput {
+  create: EventAdvanceCreateInput
+  connect: EventAdvanceWhereUniqueInput
+  disconnect: Boolean
+}
+
 input EventUpdateArgs {
   where: EventWhereUniqueInput!
   data: EventUpdateInput!
@@ -2513,13 +3179,12 @@ input EventCreateInput {
   externalTicketBatch_event: ExternalTicketBatchRelateToManyForCreateInput
   externalTicket_event: ExternalTicketRelateToManyForCreateInput
   guestListEntry_event: GuestListEntryRelateToManyForCreateInput
+  advance: EventAdvanceRelateToOneForCreateInput
+  scheduleItem_event: ScheduleItemRelateToManyForCreateInput
+  shift_event: ShiftRelateToManyForCreateInput
+  expectedAttendance: Int
   createdAt: DateTime
   updatedAt: DateTime
-}
-
-input PromoterRelateToOneForCreateInput {
-  create: PromoterCreateInput
-  connect: PromoterWhereUniqueInput
 }
 
 input EventExpenseRelateToManyForCreateInput {
@@ -2560,6 +3225,11 @@ input VenueDealRelateToManyForCreateInput {
 input ChannelConnectionRelateToOneForCreateInput {
   create: ChannelConnectionCreateInput
   connect: ChannelConnectionWhereUniqueInput
+}
+
+input EventAdvanceRelateToOneForCreateInput {
+  create: EventAdvanceCreateInput
+  connect: EventAdvanceWhereUniqueInput
 }
 
 type EventArtist {
@@ -2618,12 +3288,6 @@ input EventArtistUpdateInput {
   updatedAt: DateTime
 }
 
-input ArtistRelateToOneForUpdateInput {
-  create: ArtistCreateInput
-  connect: ArtistWhereUniqueInput
-  disconnect: Boolean
-}
-
 input EventArtistUpdateArgs {
   where: EventArtistWhereUniqueInput!
   data: EventArtistUpdateInput!
@@ -2639,11 +3303,6 @@ input EventArtistCreateInput {
   offer_eventArtist: OfferRelateToManyForCreateInput
   createdAt: DateTime
   updatedAt: DateTime
-}
-
-input ArtistRelateToOneForCreateInput {
-  create: ArtistCreateInput
-  connect: ArtistWhereUniqueInput
 }
 
 type DateHold {
@@ -2795,6 +3454,8 @@ type Promoter {
   event_promoterCount(where: EventWhereInput! = {}): Int
   document_promoter(where: DocumentWhereInput! = {}, orderBy: [DocumentOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: DocumentWhereUniqueInput): [Document!]
   document_promoterCount(where: DocumentWhereInput! = {}): Int
+  insuranceCertificate_promoter(where: InsuranceCertificateWhereInput! = {}, orderBy: [InsuranceCertificateOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: InsuranceCertificateWhereUniqueInput): [InsuranceCertificate!]
+  insuranceCertificate_promoterCount(where: InsuranceCertificateWhereInput! = {}): Int
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -2819,6 +3480,7 @@ input PromoterWhereInput {
   venueDeal_promoter: VenueDealManyRelationFilter
   event_promoter: EventManyRelationFilter
   document_promoter: DocumentManyRelationFilter
+  insuranceCertificate_promoter: InsuranceCertificateManyRelationFilter
   createdAt: DateTimeFilter
   updatedAt: DateTimeFilter
 }
@@ -2847,6 +3509,7 @@ input PromoterUpdateInput {
   venueDeal_promoter: VenueDealRelateToManyForUpdateInput
   event_promoter: EventRelateToManyForUpdateInput
   document_promoter: DocumentRelateToManyForUpdateInput
+  insuranceCertificate_promoter: InsuranceCertificateRelateToManyForUpdateInput
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -2868,6 +3531,7 @@ input PromoterCreateInput {
   venueDeal_promoter: VenueDealRelateToManyForCreateInput
   event_promoter: EventRelateToManyForCreateInput
   document_promoter: DocumentRelateToManyForCreateInput
+  insuranceCertificate_promoter: InsuranceCertificateRelateToManyForCreateInput
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -3430,6 +4094,10 @@ type Document {
   promoter: Promoter
   barSales: BarSales
   uploadedBy: User
+  insuranceCertificate_endorsement(where: InsuranceCertificateWhereInput! = {}, orderBy: [InsuranceCertificateOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: InsuranceCertificateWhereUniqueInput): [InsuranceCertificate!]
+  insuranceCertificate_endorsementCount(where: InsuranceCertificateWhereInput! = {}): Int
+  insuranceCertificate_certificate(where: InsuranceCertificateWhereInput! = {}, orderBy: [InsuranceCertificateOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: InsuranceCertificateWhereUniqueInput): [InsuranceCertificate!]
+  insuranceCertificate_certificateCount(where: InsuranceCertificateWhereInput! = {}): Int
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -3455,6 +4123,8 @@ input DocumentWhereInput {
   promoter: PromoterWhereInput
   barSales: BarSalesWhereInput
   uploadedBy: UserWhereInput
+  insuranceCertificate_endorsement: InsuranceCertificateManyRelationFilter
+  insuranceCertificate_certificate: InsuranceCertificateManyRelationFilter
   createdAt: DateTimeFilter
   updatedAt: DateTimeFilter
 }
@@ -3483,6 +4153,8 @@ input DocumentUpdateInput {
   promoter: PromoterRelateToOneForUpdateInput
   barSales: BarSalesRelateToOneForUpdateInput
   uploadedBy: UserRelateToOneForUpdateInput
+  insuranceCertificate_endorsement: InsuranceCertificateRelateToManyForUpdateInput
+  insuranceCertificate_certificate: InsuranceCertificateRelateToManyForUpdateInput
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -3510,6 +4182,8 @@ input DocumentCreateInput {
   promoter: PromoterRelateToOneForCreateInput
   barSales: BarSalesRelateToOneForCreateInput
   uploadedBy: UserRelateToOneForCreateInput
+  insuranceCertificate_endorsement: InsuranceCertificateRelateToManyForCreateInput
+  insuranceCertificate_certificate: InsuranceCertificateRelateToManyForCreateInput
   createdAt: DateTime
   updatedAt: DateTime
 }
@@ -5270,12 +5944,6 @@ input BarSalesUpdateInput {
   updatedAt: DateTime
 }
 
-input DocumentRelateToOneForUpdateInput {
-  create: DocumentCreateInput
-  connect: DocumentWhereUniqueInput
-  disconnect: Boolean
-}
-
 input BarSalesUpdateArgs {
   where: BarSalesWhereUniqueInput!
   data: BarSalesUpdateInput!
@@ -5294,11 +5962,6 @@ input BarSalesCreateInput {
   currencyCode: String
   createdAt: DateTime
   updatedAt: DateTime
-}
-
-input DocumentRelateToOneForCreateInput {
-  create: DocumentCreateInput
-  connect: DocumentWhereUniqueInput
 }
 
 type Settlement {
@@ -5767,6 +6430,11 @@ type StoreSettings {
   challengeBusinessDays: Int
   challengeCountsWeekends: Boolean
   holdExpiryDays: Int
+  insuranceRequiredLimitCents: Int
+  insuranceEndorsementRequired: Boolean
+  crowdManagerAssemblyThreshold: Int
+  crowdManagerRatio: Int
+  guestsPerBartender: Int
   logoIcon: String
   logoColor: String
   createdAt: DateTime
@@ -5792,6 +6460,11 @@ input StoreSettingsWhereInput {
   challengeBusinessDays: IntNullableFilter
   challengeCountsWeekends: BooleanFilter
   holdExpiryDays: IntNullableFilter
+  insuranceRequiredLimitCents: IntNullableFilter
+  insuranceEndorsementRequired: BooleanFilter
+  crowdManagerAssemblyThreshold: IntNullableFilter
+  crowdManagerRatio: IntNullableFilter
+  guestsPerBartender: IntNullableFilter
   logoIcon: StringFilter
   logoColor: StringFilter
   createdAt: DateTimeFilter
@@ -5809,6 +6482,11 @@ input StoreSettingsOrderByInput {
   challengeBusinessDays: OrderDirection
   challengeCountsWeekends: OrderDirection
   holdExpiryDays: OrderDirection
+  insuranceRequiredLimitCents: OrderDirection
+  insuranceEndorsementRequired: OrderDirection
+  crowdManagerAssemblyThreshold: OrderDirection
+  crowdManagerRatio: OrderDirection
+  guestsPerBartender: OrderDirection
   logoIcon: OrderDirection
   logoColor: OrderDirection
   createdAt: OrderDirection
@@ -5826,6 +6504,11 @@ input StoreSettingsUpdateInput {
   challengeBusinessDays: Int
   challengeCountsWeekends: Boolean
   holdExpiryDays: Int
+  insuranceRequiredLimitCents: Int
+  insuranceEndorsementRequired: Boolean
+  crowdManagerAssemblyThreshold: Int
+  crowdManagerRatio: Int
+  guestsPerBartender: Int
   logoIcon: String
   logoColor: String
   createdAt: DateTime
@@ -5848,6 +6531,11 @@ input StoreSettingsCreateInput {
   challengeBusinessDays: Int
   challengeCountsWeekends: Boolean
   holdExpiryDays: Int
+  insuranceRequiredLimitCents: Int
+  insuranceEndorsementRequired: Boolean
+  crowdManagerAssemblyThreshold: Int
+  crowdManagerRatio: Int
+  guestsPerBartender: Int
   logoIcon: String
   logoColor: String
   createdAt: DateTime
@@ -6016,17 +6704,6 @@ input PaymentCollectionDescriptionTypeNullableFilter {
   in: [PaymentCollectionDescriptionType!]
   notIn: [PaymentCollectionDescriptionType!]
   not: PaymentCollectionDescriptionTypeNullableFilter
-}
-
-input IntFilter {
-  equals: Int
-  in: [Int!]
-  notIn: [Int!]
-  lt: Int
-  lte: Int
-  gt: Int
-  gte: Int
-  not: IntFilter
 }
 
 input PaymentCollectionOrderByInput {
@@ -6837,6 +7514,36 @@ type Mutation {
   updateGuestListEntries(data: [GuestListEntryUpdateArgs!]!): [GuestListEntry]
   deleteGuestListEntry(where: GuestListEntryWhereUniqueInput!): GuestListEntry
   deleteGuestListEntries(where: [GuestListEntryWhereUniqueInput!]!): [GuestListEntry]
+  createEventAdvance(data: EventAdvanceCreateInput!): EventAdvance
+  createEventAdvances(data: [EventAdvanceCreateInput!]!): [EventAdvance]
+  updateEventAdvance(where: EventAdvanceWhereUniqueInput!, data: EventAdvanceUpdateInput!): EventAdvance
+  updateEventAdvances(data: [EventAdvanceUpdateArgs!]!): [EventAdvance]
+  deleteEventAdvance(where: EventAdvanceWhereUniqueInput!): EventAdvance
+  deleteEventAdvances(where: [EventAdvanceWhereUniqueInput!]!): [EventAdvance]
+  createScheduleItem(data: ScheduleItemCreateInput!): ScheduleItem
+  createScheduleItems(data: [ScheduleItemCreateInput!]!): [ScheduleItem]
+  updateScheduleItem(where: ScheduleItemWhereUniqueInput!, data: ScheduleItemUpdateInput!): ScheduleItem
+  updateScheduleItems(data: [ScheduleItemUpdateArgs!]!): [ScheduleItem]
+  deleteScheduleItem(where: ScheduleItemWhereUniqueInput!): ScheduleItem
+  deleteScheduleItems(where: [ScheduleItemWhereUniqueInput!]!): [ScheduleItem]
+  createStaffMember(data: StaffMemberCreateInput!): StaffMember
+  createStaffMembers(data: [StaffMemberCreateInput!]!): [StaffMember]
+  updateStaffMember(where: StaffMemberWhereUniqueInput!, data: StaffMemberUpdateInput!): StaffMember
+  updateStaffMembers(data: [StaffMemberUpdateArgs!]!): [StaffMember]
+  deleteStaffMember(where: StaffMemberWhereUniqueInput!): StaffMember
+  deleteStaffMembers(where: [StaffMemberWhereUniqueInput!]!): [StaffMember]
+  createShift(data: ShiftCreateInput!): Shift
+  createShifts(data: [ShiftCreateInput!]!): [Shift]
+  updateShift(where: ShiftWhereUniqueInput!, data: ShiftUpdateInput!): Shift
+  updateShifts(data: [ShiftUpdateArgs!]!): [Shift]
+  deleteShift(where: ShiftWhereUniqueInput!): Shift
+  deleteShifts(where: [ShiftWhereUniqueInput!]!): [Shift]
+  createInsuranceCertificate(data: InsuranceCertificateCreateInput!): InsuranceCertificate
+  createInsuranceCertificates(data: [InsuranceCertificateCreateInput!]!): [InsuranceCertificate]
+  updateInsuranceCertificate(where: InsuranceCertificateWhereUniqueInput!, data: InsuranceCertificateUpdateInput!): InsuranceCertificate
+  updateInsuranceCertificates(data: [InsuranceCertificateUpdateArgs!]!): [InsuranceCertificate]
+  deleteInsuranceCertificate(where: InsuranceCertificateWhereUniqueInput!): InsuranceCertificate
+  deleteInsuranceCertificates(where: [InsuranceCertificateWhereUniqueInput!]!): [InsuranceCertificate]
   createUser(data: UserCreateInput!): User
   createUsers(data: [UserCreateInput!]!): [User]
   updateUser(where: UserWhereUniqueInput!, data: UserUpdateInput!): User
@@ -7141,6 +7848,20 @@ type Mutation {
   setRecordHidden(list: String!, id: ID!, hidden: Boolean!, reason: String): JSON
   submitInquiry(input: JSON!): JSON
   acceptVenueDeal(token: String!, name: String!, termsHash: String, idempotencyKey: String!): JSON
+  confirmAdvance(token: String!, name: String!, contentHash: String, idempotencyKey: String!): JSON
+  saveAdvance(input: OperatorCommandInput!): JSON
+  sendAdvance(input: OperatorCommandInput!): JSON
+  recordInsuranceCertificate(input: OperatorCommandInput!): JSON
+  voidInsuranceCertificate(input: OperatorCommandInput!): JSON
+  requestInsuranceOverride(input: OperatorCommandInput!): JSON
+  saveStaffMember(input: OperatorCommandInput!): JSON
+  saveShift(input: OperatorCommandInput!): JSON
+  clockIn(input: OperatorCommandInput!): JSON
+  clockOut(input: OperatorCommandInput!): JSON
+  cancelShift(input: OperatorCommandInput!): JSON
+  markShiftNoShow(input: OperatorCommandInput!): JSON
+  correctShiftTimes(input: OperatorCommandInput!): JSON
+  setExpectedAttendance(input: OperatorCommandInput!): JSON
   saveVenueDeal(input: OperatorCommandInput!): JSON
   sendVenueDeal(input: OperatorCommandInput!): JSON
   cancelVenueDeal(input: OperatorCommandInput!): JSON
@@ -7243,6 +7964,21 @@ type Query {
   guestListEntry(where: GuestListEntryWhereUniqueInput!): GuestListEntry
   guestListEntries(where: GuestListEntryWhereInput! = {}, orderBy: [GuestListEntryOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: GuestListEntryWhereUniqueInput): [GuestListEntry!]
   guestListEntriesCount(where: GuestListEntryWhereInput! = {}): Int
+  eventAdvance(where: EventAdvanceWhereUniqueInput!): EventAdvance
+  eventAdvances(where: EventAdvanceWhereInput! = {}, orderBy: [EventAdvanceOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: EventAdvanceWhereUniqueInput): [EventAdvance!]
+  eventAdvancesCount(where: EventAdvanceWhereInput! = {}): Int
+  scheduleItem(where: ScheduleItemWhereUniqueInput!): ScheduleItem
+  scheduleItems(where: ScheduleItemWhereInput! = {}, orderBy: [ScheduleItemOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ScheduleItemWhereUniqueInput): [ScheduleItem!]
+  scheduleItemsCount(where: ScheduleItemWhereInput! = {}): Int
+  staffMember(where: StaffMemberWhereUniqueInput!): StaffMember
+  staffMembers(where: StaffMemberWhereInput! = {}, orderBy: [StaffMemberOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: StaffMemberWhereUniqueInput): [StaffMember!]
+  staffMembersCount(where: StaffMemberWhereInput! = {}): Int
+  shift(where: ShiftWhereUniqueInput!): Shift
+  shifts(where: ShiftWhereInput! = {}, orderBy: [ShiftOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: ShiftWhereUniqueInput): [Shift!]
+  shiftsCount(where: ShiftWhereInput! = {}): Int
+  insuranceCertificate(where: InsuranceCertificateWhereUniqueInput!): InsuranceCertificate
+  insuranceCertificates(where: InsuranceCertificateWhereInput! = {}, orderBy: [InsuranceCertificateOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: InsuranceCertificateWhereUniqueInput): [InsuranceCertificate!]
+  insuranceCertificatesCount(where: InsuranceCertificateWhereInput! = {}): Int
   user(where: UserWhereUniqueInput!): User
   users(where: UserWhereInput! = {}, orderBy: [UserOrderByInput!]! = [], take: Int, skip: Int! = 0, cursor: UserWhereUniqueInput): [User!]
   usersCount(where: UserWhereInput! = {}): Int
@@ -7404,6 +8140,9 @@ type Query {
   doorSearch(eventId: ID, term: String): JSON
   eventIssued(eventId: ID!): JSON
   channelEvents(connectionId: ID!): JSON
+  viewAdvance(token: String!): JSON
+  insuranceCheck(eventId: ID!): JSON
+  staffingCheck(eventId: ID!): JSON
   storeLogo: StoreLogo!
 }
 
@@ -7609,6 +8348,9 @@ input OperatorCommandInput {
   addedFor: String
   guestListEntryId: ID
   baseUrl: String
+  approvalId: ID
+  shiftId: ID
+  certificateId: ID
 }
 
 input UserUpdateProfileInput {
