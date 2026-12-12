@@ -7,6 +7,7 @@ import { publicHostPolicy, SiblingUnreachable, AddressRefused, type UrlPolicy } 
 import { NeedsReconnect, siblingGraphQL, siblingPublicGraphQL, text, CHANNEL_LABEL } from '../lib/channel-client';
 import { readImport, barcodeDigest, normalizeBarcode, last4, siblingScanResult, type ImportMapping } from '../lib/external-tickets';
 import { issuedCounts } from '../lib/issued';
+import { originFromHeaders } from '../mcp-oauth/core';
 import { startConnection, completeConnection, checkConnection, disconnectConnection } from '../lib/channel-connect';
 
 /**
@@ -431,13 +432,11 @@ async function readSellerAvailability(event: any, base: any, policy: UrlPolicy) 
 }
 
 const redirectUriFor = (context: any) => {
+  // APP_URL when set, else the Host the request arrived on; X-Forwarded-* is caller-supplied and never read.
   const h = context.req?.headers || {};
-  const get = (n: string) => { const v = h[n]; return Array.isArray(v) ? v[0] : v || null; };
-  const host = String(get('x-forwarded-host') || get('host') || '').split(',')[0].trim();
-  if (!host) throw new Error('Start the connection from the dashboard');
-  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
-  const proto = String(get('x-forwarded-proto') || (local ? 'http' : 'https')).split(',')[0].trim() === 'http' ? 'http' : 'https';
-  return `${proto}://${host}/api/connections/callback`;
+  const origin = originFromHeaders({ get: (n: string) => { const v = h[n.toLowerCase()]; return (Array.isArray(v) ? v[0] : v) || null; } });
+  if (!origin) throw new Error('Start the connection from the dashboard');
+  return `${origin}/api/connections/callback`;
 };
 
 export async function startChannelConnection(_: any, { input }: any, context: any) {

@@ -10,7 +10,7 @@ const ts = require('typescript');
 const root = path.resolve(__dirname, '..');
 const REAL = new Set(['graphql', 'node:crypto', '@keystone-6/core/access']);
 
-function sandbox({ env = { SESSION_SECRET: 'unit-test-secret-unit-test-secret-0123'}, mocks = {}, logs = [] } = {}) {
+function sandbox({ env = { SESSION_SECRET: 'unit-test-secret-unit-test-secret-0123', PUBLIC_SIGNUPS_ALLOWED: 'false' }, mocks = {}, logs = [] } = {}) {
   const cache = new Map();
   function load(relative) {
     const filename = path.resolve(root, relative);
@@ -176,12 +176,37 @@ test('discovery derives the issuer from the request host and points at /oauth en
   assert.equal(resource.resource, `${ORIGIN}/api/mcp-transport/http`);
   assert.deepEqual(resource.authorization_servers, [ORIGIN]);
   assert.equal(routes.protectedResourceGET(req('/x'), ['etc', 'passwd']).status, 404);
+  // Forwarded headers are caller-supplied: they never choose the issuer.
   const server = await routes.authorizationServerGET(req('/.well-known/oauth-authorization-server', {
-    headers: { 'x-forwarded-host': 'custom.example', host: 'internal:8080' } })).json();
-  assert.equal(server.issuer, 'https://custom.example');
-  assert.equal(server.token_endpoint, 'https://custom.example/oauth/token');
+    headers: { 'x-forwarded-host': 'evil.example', 'x-forwarded-proto': 'http' } })).json();
+  assert.equal(server.issuer, ORIGIN);
+  assert.equal(server.token_endpoint, `${ORIGIN}/oauth/token`);
   assert.deepEqual(server.code_challenge_methods_supported, ['S256']);
   assert.deepEqual(server.token_endpoint_auth_methods_supported, ['none']);
+});
+
+test('the public origin is APP_URL when set, else the Host header; loopback hosts are http', () => {
+  const origin = (headers, env = {}) => sandbox({ env: { SESSION_SECRET: 's'.repeat(32), ...env } })
+    .load('features/keystone/mcp-oauth/core.ts').originFromHeaders(new Headers(headers));
+  assert.equal(origin({ host: 'shop.example' }), 'https://shop.example');
+  assert.equal(origin({ host: 'shop.example', 'x-forwarded-host': 'evil.example', 'x-forwarded-proto': 'http' }), 'https://shop.example');
+  assert.equal(origin({ host: 'localhost:3000' }), 'http://localhost:3000');
+  assert.equal(origin({ host: '127.0.0.1:4321', 'x-forwarded-proto': 'https' }), 'http://127.0.0.1:4321');
+  assert.equal(origin({ host: 'evil.example/@shop.example' }), null);
+  assert.equal(origin({}), null);
+  assert.equal(origin({ host: 'internal:8080' }, { APP_URL: 'https://shop.example/' }), 'https://shop.example');
+  assert.equal(origin({ host: 'shop.example' }, { APP_URL: 'javascript:alert(1)' }), 'https://shop.example');
+});
+
+test('SESSION_SECRET is required: no built-in fallback signs tokens or consent tickets', () => {
+  for (const env of [{}, { SESSION_SECRET: 'short' }]) {
+    const core = sandbox({ env }).load('features/keystone/mcp-oauth/core.ts');
+    assert.throws(() => core.digestToken('mcp_at_x'), /SESSION_SECRET/);
+    assert.throws(() => core.sealTicket({}), /SESSION_SECRET/);
+  }
+  const index = fs.readFileSync(path.join(root, 'features/keystone/index.ts'), 'utf8');
+  assert.match(index, /SESSION_SECRET of at least 32 characters is required in production/);
+  assert.doesNotMatch(index, /should only be used in testing/);
 });
 
 test('registration accepts public HTTPS/loopback clients only, and dedupes repeat registrations', async () => {
@@ -423,7 +448,7 @@ test('the sign-in screen signs people in through Keystone and returns to the sam
   const location = response.headers.get('location');
   assert.ok(location.startsWith('/oauth/authorize?') && !location.includes('screen='));
   assert.equal(variables.email, 'cass@example.invalid');
-  // Account creation follows the starter's existing PUBLIC_SIGNUPS_ALLOWED switch (off here).
+  // Account creation follows the starter's existing PUBLIC_SIGNUPS_ALLOWED switch (off here; Venue defaults it on).
   const signup = await h.routes.authorizePOST(h.keystoneContext, req(`/oauth/authorize?${query}`, { method: 'POST', form: { intent: 'signup', email: 'n@example.invalid', password: 'pw', name: 'N' } }));
   assert.equal(signup.status, 403);
 });

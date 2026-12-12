@@ -12,10 +12,15 @@ import { throwKeystonePrismaErrors } from './lib/keystonePrismaErrors';
 
 const databaseURL = process.env.DATABASE_URL || "file:./keystone.db";
 
+// Login cookies and MCP tokens are signed with SESSION_SECRET. A public fallback would let anyone forge an admin
+// cookie, so production refuses to start without a real secret.
+const production = process.env.NODE_ENV === "production";
+const sessionSecret = process.env.SESSION_SECRET || (production ? "" : "development-only-session-secret-change-me-now");
+if (production && sessionSecret.length < 32) throw new Error("SESSION_SECRET of at least 32 characters is required in production.");
+
 const sessionConfig = {
   maxAge: 60 * 60 * 24 * 360, // How long they stay signed in?
-  secret:
-    process.env.SESSION_SECRET || "this secret should only be used in testing",
+  secret: sessionSecret,
 };
 
 const {
