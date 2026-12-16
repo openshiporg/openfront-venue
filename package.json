@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "migrate:gen": "keystone build --no-ui && tsx features/keystone/view-order/generate-view-order.ts && keystone prisma migrate dev",
     "migrate": "prisma migrate deploy",
-    "test": "node --import tsx --test features/keystone/lib/*.test.ts features/keystone/mutations/*.test.ts"
+    "test": "node --import tsx --test features/keystone/lib/*.test.ts features/keystone/mutations/*.test.ts && node --test tests/door-event-key.test.cjs"
   },
   "dependencies": {
     "@ai-sdk/mcp": "^1.0.13",
