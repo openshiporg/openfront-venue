@@ -11,6 +11,8 @@ const price = (s: Show) => (s.fromCents != null && s.status !== 'postponed' ? `F
 
 export function EventsHome({ shows, rooms }: { shows: Show[]; rooms: PublicRoom[] }) {
   const [next, ...rest] = shows;
+  // The upcoming filter also admits undated shows. A null timestamp is not the Unix epoch.
+  const nextDate = next?.showAt ? [day(next.showAt, next.room?.timezone), clock(next.showAt, next.room?.timezone)] : ['Date TBA'];
   return (
     <main>
       <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">Upcoming shows</h1>
@@ -20,11 +22,11 @@ export function EventsHome({ shows, rooms }: { shows: Show[]; rooms: PublicRoom[
         <article className="mt-8 grid gap-6 md:grid-cols-[3fr_2fr] md:items-end md:gap-10">
           <Link href={`/events/${next.id}`}><Photo src={next.photo} alt={next.title} priority className="aspect-[3/2]" /></Link>
           <div>
-            <p className="text-sm font-semibold">{day(next.showAt, next.room?.timezone)} · {clock(next.showAt, next.room?.timezone)}{state(next) ? ` · ${state(next)}` : ''}</p>
+            <p className="text-sm font-semibold">{[...nextDate, state(next)].filter(Boolean).join(' · ')}</p>
             <h2 className="mt-2 text-balance text-3xl font-semibold leading-tight tracking-tight md:text-4xl"><Link href={`/events/${next.id}`} className="hover:underline underline-offset-4">{next.title}</Link></h2>
             {billLine(next) ? <p className="mt-1">{billLine(next)}</p> : null}
             <p className="mt-2 text-black/70">{[genreOf(next), next.room ? `${next.room.name}, ${next.room.city}` : '', ages(next.ageRestriction)].filter(Boolean).join(' · ')}</p>
-            <p className="mt-1 text-black/70">Doors {clock(next.doorsAt, next.room?.timezone)}{price(next) ? ` · ${price(next)}` : ''}</p>
+            <p className="mt-1 text-black/70">{[next.doorsAt ? `Doors ${clock(next.doorsAt, next.room?.timezone)}` : 'Doors TBA', price(next)].filter(Boolean).join(' · ')}</p>
             <Link href={`/events/${next.id}`} className={`${btn} mt-5`}>{action(next) === 'Tickets' ? 'Get tickets' : 'See details'}</Link>
           </div>
         </article>
@@ -32,14 +34,14 @@ export function EventsHome({ shows, rooms }: { shows: Show[]; rooms: PublicRoom[
 
       {rest.length ? (
         <ul className="mt-12 divide-y divide-black/10 border-y border-black/10">
-          {rest.map((s) => { const p = dayParts(s.showAt, s.room?.timezone); return (
+          {rest.map((s) => { const p = s.showAt ? dayParts(s.showAt, s.room?.timezone) : null; return (
             <li key={s.id} className="grid grid-cols-[3.25rem_1fr] items-center gap-x-4 gap-y-3 py-4 sm:grid-cols-[3.5rem_9rem_1fr_auto] sm:gap-x-6">
-              <div className="text-center leading-tight"><div className="text-xs font-semibold uppercase text-black/60">{p.weekday}</div><div className="text-2xl font-semibold">{p.date}</div><div className="text-xs font-semibold uppercase text-black/60">{p.month}</div></div>
+              <div className="text-center leading-tight">{p ? <><div className="text-xs font-semibold uppercase text-black/60">{p.weekday}</div><div className="text-2xl font-semibold">{p.date}</div><div className="text-xs font-semibold uppercase text-black/60">{p.month}</div></> : 'Date TBA'}</div>
               <Link href={`/events/${s.id}`} tabIndex={-1} aria-hidden className="hidden sm:block"><Photo src={s.photo} alt="" className="aspect-[3/2]" /></Link>
               <div className="min-w-0">
                 <h2 className="text-lg font-semibold leading-snug"><Link href={`/events/${s.id}`} className="hover:underline underline-offset-4">{s.title}</Link></h2>
                 {billLine(s) ? <p className="text-sm">{billLine(s)}</p> : null}
-                <p className="text-sm text-black/70">{[genreOf(s), s.room?.name, clock(s.showAt, s.room?.timezone)].filter(Boolean).join(' · ')}</p>
+                <p className="text-sm text-black/70">{[genreOf(s), s.room?.name, s.showAt ? clock(s.showAt, s.room?.timezone) : null].filter(Boolean).join(' · ')}</p>
                 <p className="text-sm text-black/70">{[state(s), price(s)].filter(Boolean).join(' · ')}</p>
               </div>
               <Link href={`/events/${s.id}`} aria-label={`${action(s)}: ${s.title}`} className={`${action(s) === 'Tickets' ? btn : btnQuiet} col-span-2 sm:col-span-1`}>{action(s)}</Link>
