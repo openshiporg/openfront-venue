@@ -49,9 +49,9 @@ export function EventsHome({ shows, rooms }: { shows: Show[]; rooms: PublicRoom[
         </ul>
       ) : null}
 
-      {rooms.length ? (
-        <section id="rooms" className="mt-16 scroll-mt-6">
-          <h2 className="text-2xl font-semibold tracking-tight md:text-3xl">{rooms.length === 1 ? 'The room' : 'The rooms'}</h2>
+      <section id="rooms" tabIndex={-1} aria-labelledby="rooms-heading" className="mt-16 scroll-mt-6">
+        <h2 id="rooms-heading" className="text-2xl font-semibold tracking-tight md:text-3xl">{rooms.length === 1 ? 'The room' : 'The rooms'}</h2>
+        {rooms.length ? (
           <ul className={`mt-6 grid gap-x-6 gap-y-10 ${rooms.length > 1 ? 'sm:grid-cols-3' : 'max-w-xl'}`}>
             {rooms.map((v) => (
               <li key={v.id}>
@@ -61,8 +61,8 @@ export function EventsHome({ shows, rooms }: { shows: Show[]; rooms: PublicRoom[
                 <p className="text-sm text-black/70">{[v.capacity ? `Holds ${v.capacity.toLocaleString('en-US')}` : '', `${v.shows} upcoming ${v.shows === 1 ? 'show' : 'shows'}`].filter(Boolean).join(' · ')}</p>
               </li>))}
           </ul>
-        </section>
-      ) : null}
+        ) : <div className="mt-4 text-black/70">Room details are unavailable.</div>}
+      </section>
     </main>
   );
 }
