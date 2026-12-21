@@ -9,14 +9,14 @@ const state = (s: Show) => (s.status === 'sold_out' ? 'Sold out' : s.status === 
 const action = (s: Show) => (['on_sale', 'presale'].includes(s.status) ? 'Tickets' : 'Details');
 const price = (s: Show) => (s.fromCents != null && s.status !== 'postponed' ? `From ${usd(s.fromCents, s.currencyCode)}` : '');
 
-export function EventsHome({ shows, rooms }: { shows: Show[]; rooms: PublicRoom[] }) {
+export function EventsHome({ shows, rooms, listingUnavailable }: { shows: Show[]; rooms: PublicRoom[]; listingUnavailable?: boolean }) {
   const [next, ...rest] = shows;
   // The upcoming filter also admits undated shows. A null timestamp is not the Unix epoch.
   const nextDate = next?.showAt ? [day(next.showAt, next.room?.timezone), clock(next.showAt, next.room?.timezone)] : ['Date TBA'];
   return (
     <main>
       <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">Upcoming shows</h1>
-      {!shows.length ? <p className="mt-6 text-black/70">No shows are listed right now.</p> : null}
+      {!shows.length ? <p className="mt-6 text-black/70">{listingUnavailable ? 'Shows are unavailable.' : 'No shows are listed right now.'}</p> : null}
 
       {next ? (
         <article className="mt-8 grid gap-6 md:grid-cols-[3fr_2fr] md:items-end md:gap-10">
@@ -62,6 +62,11 @@ export function EventsHome({ shows, rooms }: { shows: Show[]; rooms: PublicRoom[
               </li>))}
           </ul>
         ) : <div className="mt-4 text-black/70">Room details are unavailable.</div>}
+        {listingUnavailable ? (
+          <form action="/#rooms" method="get" className="mt-4">
+            <button type="submit" className={btnQuiet}>Try again</button>
+          </form>
+        ) : null}
       </section>
     </main>
   );

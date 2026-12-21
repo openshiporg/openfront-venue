@@ -38,7 +38,7 @@ const toShow = (r: any): Show => {
 };
 
 /** Every listed show, soonest first, and the rooms they are in. Server only, fixed fields. */
-export async function listedShows(): Promise<{ shows: Show[]; rooms: PublicRoom[] }> {
+export async function listedShows(): Promise<{ shows: Show[]; rooms: PublicRoom[]; listingUnavailable?: boolean }> {
   try {
     const rows = (await keystoneContext.sudo().query.Event.findMany({ where: { status: { in: LISTED }, ...upcoming() }, orderBy: [{ showAt: 'asc' }], take: 100, query: QUERY })) as readonly any[];
     const rooms = new Map<string, PublicRoom>();
@@ -51,7 +51,7 @@ export async function listedShows(): Promise<{ shows: Show[]; rooms: PublicRoom[
     return { shows: rows.map(toShow), rooms: [...rooms.values()].sort((a, b) => b.shows - a.shows) };
   } catch (error) {
     console.error('Storefront shows failed:', error instanceof Error ? error.message : 'unknown');
-    return { shows: [], rooms: [] };
+    return { shows: [], rooms: [], listingUnavailable: true };
   }
 }
 
