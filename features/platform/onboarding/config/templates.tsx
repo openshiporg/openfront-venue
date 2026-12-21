@@ -11,7 +11,7 @@ export interface VenueTemplate {
 }
 
 export const VENUE_TEMPLATES: Record<SetupTemplate, VenueTemplate> = {
-  full: { name: 'Complete Setup', description: 'Rooms with configurations, talent, events with deals, completed shows with settlements.', icon: <Building2 className="h-5 w-5" /> },
+  full: { name: 'Complete Setup', description: 'Rooms, seating charts, talent, upcoming events, pricing and draft deals.', icon: <Building2 className="h-5 w-5" /> },
   minimal: { name: 'Basic Setup', description: 'One general-admission room, one artist and one event with a flat deal.', icon: <Package className="h-5 w-5" /> },
   custom: { name: 'Custom Setup', description: 'Customize your setup with your own JSON for each section.', icon: <CircleCheck className="h-5 w-5" /> },
 };

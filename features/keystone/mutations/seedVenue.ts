@@ -3,9 +3,6 @@ import { DEFAULT_STORE_LOGO_COLOR, DEFAULT_STORE_LOGO_ICON } from '../../platfor
 import { permissions, permissionRefusal, permissionNames } from '../access';
 import { checkedClient, lockTransactionKey } from '../lib/transaction';
 import { appendAuditEvent } from '../lib/audit';
-import { canonicalDigest, digest, humanCode, opaqueToken } from '../lib/guest-proof';
-import { ticketQuote, percentage } from '../lib/settlement';
-import { buildSettlement, termsOf, applyArtistPayment } from './operators';
 
 const DAY = 86400000;
 /** Wall-clock `hour` on the calendar day `days` from now in `timeZone`, returned as the UTC instant. */
@@ -92,9 +89,12 @@ export default async function seedVenue(_: any, { section, data }: { section: st
 async function seedEvent(tx: any, e: any, actor: string) {
   const existing = await tx.event.findFirst({ where: { title: e.title } });
   if (existing) return { id: existing.id };
+  // Setup defines inventory, never past operations. Leave existing records alone on retries.
+  if (!Number.isInteger(e.showDays) || e.showDays < 0 || !['hold', 'announced', 'presale', 'on_sale', 'postponed'].includes(e.status)) {
+    throw new Error('Setup requires upcoming events. Use the event workflow to record operations.');
+  }
   const room = await tx.room.findFirst({ where: { name: e.room } });
   const chart = await tx.seatingChart.findFirst({ where: { roomId: room.id, name: e.chart }, include: { chartSection_chart: true } });
-  const past = e.showDays < 0;
   const tz = room.timezone || 'America/Los_Angeles';
   const showAt = zoned(e.showDays, 20, tz);
   const event = await tx.event.create({ data: { title: e.title, roomId: room.id, seatingChartId: chart.id, bookedById: actor, doorsAt: zoned(e.showDays, 19, tz), showAt, curfewAt: zoned(e.showDays, 23, tz), ageRestriction: e.ageRestriction || 'all_ages', status: 'hold', announceAt: at(e.showDays - 60), onSaleAt: e.status === 'presale' ? at(7) : at(e.showDays - 55), presaleAt: e.presaleCode ? at(-3) : null, presaleCode: e.presaleCode || '', allowReentry: false, description: e.origin || '' } });
@@ -104,7 +104,7 @@ async function seedEvent(tx: any, e: any, actor: string) {
     const level = await tx.priceLevel.create({ data: { eventId: event.id, name: l.name, priceCents: l.priceCents, feeCents: l.feeCents, facilityFeeCents: room.defaultFacilityFeeCents, capacity: l.capacity, status: 'active', perOrderLimit: 8, sections: { connect: l.sections.map((n: string) => ({ id: sectionByName.get(n).id })) } } });
     let sort = 0;
     for (const p of l.phases || []) await tx.priceLevelPhase.create({ data: { priceLevelId: level.id, name: p.name, priceCents: p.priceCents, quantity: p.quantity, sort: sort++, startsAt: at(-30) } });
-    levels.push({ ...level, sectionNames: l.sections, phases: await tx.priceLevelPhase.findMany({ where: { priceLevelId: level.id }, orderBy: { sort: 'asc' } }) });
+    levels.push({ ...level, sectionNames: l.sections });
   }
   // Seat inventory is generated at publication, exactly as publishEvent does.
   if (e.status !== 'hold') {
@@ -120,14 +120,17 @@ async function seedEvent(tx: any, e: any, actor: string) {
   const ea = await tx.eventArtist.create({ data: { eventId: event.id, artistId: headliner.id, billing: 'headliner', position: 1, setMinutes: 90, setTime: new Date(+showAt + 1800000) } });
   let position = 2;
   for (const name of e.support || []) { const a = await tx.artist.findFirst({ where: { name } }); await tx.eventArtist.create({ data: { eventId: event.id, artistId: a.id, billing: 'support', position: position++, setMinutes: 45, setTime: new Date(+showAt - 1800000) } }); }
-  // Deal lifecycle by event stage; accepted terms are frozen with a canonical hash.
-  const stages = ['contracted', 'accepted', 'sent', 'draft'];
-  const index = ['p1', 'p2', 'p3'].includes(e.key) ? -1 : ['p4'].includes(e.key) ? -2 : Number(e.key.slice(1)) % stages.length;
-  const offerStatus = index === -1 ? 'settled' : index === -2 ? 'contracted' : e.status === 'hold' ? 'draft' : stages[index];
-  const base = { eventId: event.id, artistId: headliner.id, eventArtistId: ea.id, ...e.deal, version: 1, depositDueAt: at(e.showDays - 30), status: offerStatus };
-  const offer = await tx.offer.create({ data: base });
-  if (['accepted', 'contracted', 'settled'].includes(offerStatus)) { const terms = termsOf(offer); await tx.offer.update({ where: { id: offer.id }, data: { acceptedTerms: terms, acceptedTermsHash: canonicalDigest(terms) } }); }
-  for (const x of e.expenses || []) await tx.eventExpense.create({ data: { eventId: event.id, category: x.category, budgetCents: x.budgetCents, actualCents: past || e.past ? x.actualCents : 0, isCapped: x.isCapped, vendor: x.vendor } });
+  // Only draft terms belong in setup. Acceptance and payment require separate operator actions.
+  const deal = e.deal || {};
+  await tx.offer.create({ data: {
+    eventId: event.id, artistId: headliner.id, eventArtistId: ea.id, version: 1, status: 'draft',
+    depositDueAt: at(e.showDays - 30), dealType: deal.dealType, guaranteeCents: deal.guaranteeCents,
+    percentageBps: deal.percentageBps, promoterProfitBps: deal.promoterProfitBps, expenseCapCents: deal.expenseCapCents,
+    depositCents: deal.depositCents, merchSplitBps: deal.merchSplitBps, hardMerchSplitBps: deal.hardMerchSplitBps,
+    breakevenBasis: deal.breakevenBasis, radiusClause: deal.radiusClause, hospitalityRiderCents: deal.hospitalityRiderCents,
+    notes: deal.notes, currencyCode: deal.currencyCode,
+  } });
+  for (const x of e.expenses || []) await tx.eventExpense.create({ data: { eventId: event.id, category: x.category, budgetCents: x.budgetCents, actualCents: 0, isCapped: x.isCapped, vendor: x.vendor } });
   for (const h of e.productionHolds || []) {
     const level = levels.find(l => l.name === h.level);
     const hold = await tx.productionHold.create({ data: { eventId: event.id, priceLevelId: level.id, quantity: h.quantity, holdType: h.holdType, status: 'active', releaseAt: at(e.showDays - 7) } });
@@ -136,62 +139,7 @@ async function seedEvent(tx: any, e: any, actor: string) {
     if (open.length) await tx.productionHold.update({ where: { id: hold.id }, data: { seats: { connect: open.map((s: any) => ({ id: s.id })) } } });
     await tx.priceLevel.update({ where: { id: level.id }, data: { productionHeld: { increment: h.quantity } } });
   }
-  const target = past ? (e.status === 'postponed' ? 'postponed' : 'completed') : e.status;
-  const orderPlan = past ? e.past : ['on_sale', 'presale'].includes(e.status) ? { orders: 6, qty: 2 } : null;
-  if (orderPlan && e.status !== 'postponed' || (e.status === 'postponed')) await sell(tx, event, room, levels, e.status === 'postponed' ? { orders: 5, qty: 2 } : orderPlan, past);
-  if (past && e.past) {
-    if (e.past.scanned) {
-      const tickets = await tx.ticket.findMany({ where: { eventId: event.id } });
-      await tx.ticket.updateMany({ where: { eventId: event.id }, data: { status: 'checked_in' } });
-      await tx.scanEvent.createMany({ data: tickets.map((t: any, i: number) => ({ ticketId: t.id, eventId: event.id, gate: i % 2 ? 'Gate B' : 'Gate A', scannedById: actor, at: new Date(+showAt - 1800000 + i * 1000), result: 'admitted' })) });
-    }
-    const terms = offer.acceptedTerms || termsOf(offer);
-    await tx.merchSales.create({ data: { eventId: event.id, softGrossCents: e.past.merchSoft, hardGrossCents: e.past.merchHard, sellerFeeCents: 0, venueSoftSplitBps: terms.merchSplitBps, venueHardSplitBps: terms.hardMerchSplitBps, venueShareCents: percentage(e.past.merchSoft, terms.merchSplitBps).cents + percentage(e.past.merchHard, terms.hardMerchSplitBps).cents } });
-    if (e.deal.depositCents) {
-      const settlementless = await tx.settlement.create({ data: { eventId: event.id, status: 'void', version: 0, hash: 'deposit-holder', computedSnapshot: {} } });
-      await tx.artistPayment.create({ data: { settlementId: settlementless.id, kind: 'deposit', amountCents: e.deal.depositCents, status: 'paid', method: 'wire', reference: `DEP-${event.id.slice(-6).toUpperCase()}` } });
-    }
-    await tx.event.update({ where: { id: event.id }, data: { status: 'completed' } });
-    const settlement = await buildSettlement(tx, event.id, actor);
-    if (e.past.settlement === 'final') {
-      const row = await tx.settlement.findUnique({ where: { id: settlement.id } });
-      const sign = (who: string) => ({ actorId: actor, at: new Date().toISOString(), hash: row.hash, who });
-      const finalRow = await tx.settlement.update({ where: { id: row.id }, data: { status: 'final', approvals: { signed_promoter: sign('promoter'), signed_artist: sign('artist'), final: sign('final') } } });
-      if (finalRow.balanceDueArtistCents > 0) await applyArtistPayment(tx, finalRow, { kind: 'balance', amountCents: finalRow.balanceDueArtistCents, status: 'paid', method: 'wire', reference: `BAL-${event.id.slice(-6).toUpperCase()}` }, actor);
-      else await tx.event.update({ where: { id: event.id }, data: { status: 'settled' } });
-      await tx.offer.updateMany({ where: { eventId: event.id }, data: { status: 'settled' } });
-    }
-  }
-  await tx.event.update({ where: { id: event.id }, data: { status: e.past ? (e.past.settlement === 'final' ? 'settled' : e.past.settlement ? 'settling' : target) : target, refundWindowEndsAt: e.status === 'postponed' ? at(30) : null } });
+  await tx.event.update({ where: { id: event.id }, data: { status: e.status, refundWindowEndsAt: e.status === 'postponed' ? at(30) : null } });
   await appendAuditEvent(tx, actor, { action: 'onboarding.event', targetList: 'Event', targetId: event.id, after: { status: e.status } });
   return { id: event.id };
-}
-
-async function sell(tx: any, event: any, room: any, levels: any[], plan: { orders: number; qty: number }, past: boolean) {
-  const level = levels[0];
-  const phase = level.phases?.[0];
-  const unit = phase?.priceCents ?? level.priceCents;
-  const seatRows = await tx.seatInventory.findMany({ where: { eventId: event.id, priceLevelId: level.id, status: 'open' }, orderBy: { id: 'asc' }, take: plan.orders * plan.qty });
-  const reserved = seatRows.length > 0;
-  const orders: any[] = [], lines: any[] = [], tickets: any[] = [];
-  let sold = 0, cursor = 0;
-  for (let i = 0; i < plan.orders; i++) {
-    const quote = ticketQuote({ priceCents: unit, feeCents: level.feeCents, facilityFeeCents: level.facilityFeeCents, quantity: plan.qty, taxBps: room.taxBps });
-    const id = randomUUID(), lineId = randomUUID();
-    orders.push({ id, orderNumber: humanCode('VN'), guestEmail: `guest${i + 1}@mail.example`, guestName: `Guest ${i + 1}`, secretKey: digest(opaqueToken()), subtotalCents: quote.subtotalCents, serviceFeesCents: quote.serviceFeesCents, facilityFeesCents: quote.facilityFeesCents, taxCents: quote.taxCents, discountCents: 0, totalCents: quote.totalCents, status: 'paid', source: 'box_office', eventId: event.id, currencyCode: 'USD' });
-    lines.push({ id: lineId, orderId: id, title: event.title, levelName: level.name, phaseName: phase?.name || '', seatLabel: '', unitPriceCents: unit, serviceFeeCents: level.feeCents, facilityFeeCents: level.facilityFeeCents, taxCents: quote.taxCents, quantity: plan.qty, discountCents: 0, totalCents: quote.totalCents, priceLevelId: level.id, phaseId: phase?.id, currencyCode: 'USD' });
-    for (let q = 0; q < plan.qty; q++) {
-      const seat = reserved ? seatRows[cursor++] : null;
-      tickets.push({ orderId: id, eventId: event.id, lineId, seatInventoryId: seat?.id, ticketCode: humanCode('TK'), tokenHash: digest(opaqueToken()), holderName: `Guest ${i + 1}`, holderEmail: `guest${i + 1}@mail.example`, status: 'valid' });
-      sold++;
-    }
-  }
-  if (sold > level.capacity - level.productionHeld) throw new Error('Setup sales exceed level capacity');
-  await tx.ticketOrder.createMany({ data: orders });
-  await tx.ticketOrderLine.createMany({ data: lines });
-  await tx.ticket.createMany({ data: tickets });
-  for (const s of seatRows.slice(0, cursor)) await tx.seatInventory.update({ where: { id: s.id }, data: { status: 'sold', occupancyKey: `${event.id}:${s.seatId}` } });
-  if (phase && sold > phase.quantity) throw new Error('Setup sales exceed the first pricing phase');
-  await tx.priceLevel.update({ where: { id: level.id }, data: { sold: { increment: sold } } });
-  if (phase) await tx.priceLevelPhase.update({ where: { id: phase.id }, data: { sold: { increment: sold } } });
 }

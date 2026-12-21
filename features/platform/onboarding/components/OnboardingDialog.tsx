@@ -259,7 +259,7 @@ const OnboardingDialog: React.FC<OnboardingDialogProps> = ({
                           <SelectItem value="full">
                             <div className="flex flex-col items-start text-left">
                               <span className="font-medium">Complete Setup</span>
-                              <span className="text-xs text-muted-foreground">Rooms, configurations, talent, events and settlements</span>
+                              <span className="text-xs text-muted-foreground">Rooms, configurations, talent, upcoming events and draft deals</span>
                             </div>
                           </SelectItem>
                           <SelectItem value="custom">
@@ -351,7 +351,7 @@ const OnboardingDialog: React.FC<OnboardingDialogProps> = ({
                                   Complete Setup
                                 </div>
                                 <div className="text-sm text-muted-foreground">
-                                  Rooms, configurations, talent, events and settlements
+                                  Rooms, configurations, talent, upcoming events and draft deals
                                 </div>
                               </Label>
                             </div>
