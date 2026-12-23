@@ -6,7 +6,7 @@ import { deliverOrderConfirmation, sendTransferEmail, sendRefundEmail } from '..
 import { refundableCents } from '../lib/settlement';
 import { refundApprovalPayload, refundApprovalFingerprint, assertApprovalUsable } from '../lib/refund-approval';
 import { createPayment, getPaymentStatus, refundPayment as providerRefund, cancelPayment, handleWebhook } from '../utils/paymentProviderAdapter';
-import { assertCheckoutProviderObservation } from '../utils/checkoutProviderObservation';
+import { assertCapturedCheckoutPayment, assertCheckoutProviderObservation } from '../utils/checkoutProviderObservation';
 import { getPublicPaymentProviderConfig } from '../utils/paymentProviderConfig';
 import { nextPaymentStatus, webhookPaymentStatus, successfulRefundTotal } from '../utils/paymentState';
 import { permissions, permissionRefusal } from '../access';
@@ -70,30 +70,64 @@ export async function startTicketCheckout(_: any, { input }: any, context: any) 
   return { orderId: local.orderId, orderNumber: local.orderNumber, proof: createProof(local.orderId), clientSecret: created.clientSecret, publishableKey: getPublicPaymentProviderConfig('pp_stripe_stripe')?.publishableKey, totalCents: local.total, expiresAt: local.expiresAt };
 }
 
+// The Stripe adapter returns the native intent in data. Older intents can lack
+// an order tag; a contradictory tag is never evidence for this order.
+function assertVenueIntent(intent: any, intentId: string, orderId: string) {
+  const tag = intent?.metadata?.orderId;
+  if (!intentId || intent?.id !== intentId || (tag !== undefined && tag !== orderId)) {
+    throw new Error('Checkout identity mismatch; reconciliation required');
+  }
+}
+
 /** Shared by the browser return path and the signed webhook. Idempotent per order. */
-export async function finalizePaidOrder(context: any, orderId: string, provider: any, observed?: any) {
+export async function finalizePaidOrder(context: any, orderId: string, provider: any, observed?: any, webhookIntent?: any) {
   const prisma = context.prisma;
   const order0 = await prisma.ticketOrder.findUnique({ where: { id: orderId } });
   if (!order0) throw new Error('Order not found');
   const session = await prisma.paymentSession.findFirst({ where: { paymentCollectionId: order0.paymentCollectionId, isSelected: true } });
   const intentId = session?.data?.paymentIntentId;
   if (!intentId) throw new Error('Payment has not been initiated');
+  if (session.paymentProviderId !== provider.id) throw new Error('Checkout provider changed; reconciliation required');
+  if (webhookIntent) assertVenueIntent(webhookIntent, intentId, orderId);
+  if (observed) assertVenueIntent(observed.data, intentId, orderId);
+  // A prior refund changes net capture. Recover the existing obligation before
+  // applying the new-sale checks; never synthesize a refund for a legacy payment.
+  if (order0.status === 'cancelled') {
+    const db = checkedClient(prisma);
+    const payment = await db.payment.findUnique({ where: { idempotencyKey: `pi:${intentId}` } });
+    if (payment) {
+      await refundLatePayment(context, provider, orderId, intentId, null);
+      return { orderId, status: 'cancelled', tickets: [], replay: true };
+    }
+  }
   const status = observed || await getPaymentStatus({ provider, paymentId: intentId });
+  assertVenueIntent(status?.data, intentId, orderId);
   assertCheckoutProviderObservation(status, order0.totalCents, order0.currencyCode);
+  assertCapturedCheckoutPayment(status, order0.totalCents, order0.currencyCode);
   const finalized: any = await prisma.$transaction(async (raw: any) => {
     const tx = checkedClient(raw);
     await lockTransactionKey(tx, `event:${order0.eventId}`);
     const order = await tx.ticketOrder.findUnique({ where: { id: orderId } });
     // An order cancelled when its unpaid hold lapsed can still receive a late payment; that must be recorded once.
     const lateAfterExpiry = order.status === 'cancelled' && !(await tx.payment.findUnique({ where: { idempotencyKey: `pi:${intentId}` } }));
-    if (order.status !== 'pending_payment' && !lateAfterExpiry) return tx.ticketOrder.findUnique({ where: { id: orderId } }).then(() => ({ orderId, status: order.status, tickets: [] as any[], replay: true }));
+    if (order.status !== 'pending_payment' && !lateAfterExpiry) {
+      // A concurrent browser may have committed the reservation during lookup.
+      return { orderId, status: order.status, tickets: [], replay: true, late: order.status === 'cancelled' };
+    }
     const hold = await tx.inventoryHold.findFirst({ where: { orderId }, include: { seats: { include: { seat: true } }, priceLevel: true } });
-    if (!hold || hold.status !== 'active') {
+    const lapsed = hold?.status === 'active' && hold.expiresAt && hold.expiresAt <= new Date();
+    if (lapsed) await expireHolds(tx, order.eventId);
+    if (!hold || hold.status !== 'active' || lapsed || order.status === 'cancelled') {
       await appendAuditEvent(tx, null, { action: 'checkout.paid_without_hold', targetList: 'TicketOrder', targetId: orderId, reason: 'Provider payment succeeded after the hold was released; refund required' });
       await tx.ticketOrder.update({ where: { id: orderId }, data: { status: 'cancelled' } });
-      const latePayment = await tx.payment.create({ data: { idempotencyKey: `pi:${intentId}`, amount: order.totalCents, currencyCode: order.currencyCode, status: 'succeeded', paymentProviderId: provider.id, providerPaymentId: intentId, orderId, paymentCollectionId: order.paymentCollectionId, processedAt: new Date(), cardLast4: status.card?.last4 || null, cardBrand: status.card?.brand || null, notes: 'Paid after hold release; refunded automatically' } });
+      const latePayment = await tx.payment.create({ data: { idempotencyKey: `pi:${intentId}`, amount: order.totalCents, currencyCode: order.currencyCode, status: 'succeeded', paymentProviderId: provider.id, providerPaymentId: intentId, orderId, paymentCollectionId: order.paymentCollectionId, processedAt: new Date(), cardLast4: status.card?.last4 || null, cardBrand: status.card?.brand || null, notes: 'Paid after hold release; see refund status' } });
       if (order.paymentCollectionId) await tx.paymentCollection.update({ where: { id: order.paymentCollectionId }, data: { authorizedAmount: Number(status.amount), metadata: { capturedAmount: Number(status.amount), providerStatus: status.status } } });
-      return { orderId, status: 'cancelled', tickets: [] as any[], replay: false, late: { paymentId: latePayment.id, amount: order.totalCents, currency: order.currencyCode } } as any;
+      await tx.refund.create({ data: {
+        idempotencyKey: `late:${intentId}`, paymentId: latePayment.id, orderId,
+        amount: order.totalCents, currencyCode: order.currencyCode, status: 'processing',
+        reason: 'Payment arrived after the hold expired',
+      } });
+      return { orderId, status: 'cancelled', tickets: [] as any[], replay: false, late: true };
     }
     const q = hold.quoteSnapshot;
     const line = await tx.ticketOrderLine.create({ data: { orderId, title: q.eventTitle, levelName: q.levelName, phaseName: q.phaseName, seatLabel: (q.seats || []).map((s: any) => s.label).join(', '), unitPriceCents: q.unitPriceCents, serviceFeeCents: q.feeCents, facilityFeeCents: q.facilityFeeCents, taxCents: q.taxCents, quantity: hold.quantity, discountCents: q.discountCents, totalCents: q.totalCents, currencyCode: q.currencyCode, priceLevelId: hold.priceLevelId, phaseId: hold.phaseId } });
@@ -120,27 +154,91 @@ export async function finalizePaidOrder(context: any, orderId: string, provider:
     await appendAuditEvent(tx, null, { action: 'order.paid', targetList: 'TicketOrder', targetId: orderId, after: { totalCents: order.totalCents } });
     return { orderId, status: 'paid', orderNumber: order.orderNumber, tickets: tokens, replay: false };
   }, { timeout: 30000, isolationLevel: 'Serializable' });
-  if (finalized.late) await refundLatePayment(context, provider, orderId, intentId, finalized.late);
+  if (finalized.late) {
+    await refundLatePayment(context, provider, orderId, intentId, null);
+    return { orderId, status: 'cancelled', tickets: [], replay: finalized.replay };
+  }
   // The tickets go out by email when the order is first paid, whichever of the browser or the webhook gets there first.
   if (finalized.status === 'paid' && !finalized.replay) await deliverOrderConfirmation(context, orderId);
   return finalized;
 }
 
-/** Money arrived for an order whose hold had already lapsed: give it back. The provider key is stable, so a retry or a webhook replay cannot refund twice. */
-async function refundLatePayment(context: any, provider: any, orderId: string, intentId: string, late: { paymentId: string; amount: number; currency: string }) {
-  const prisma = context.prisma; const key = `late:${intentId}`;
-  const refund = await prisma.refund.upsert({ where: { idempotencyKey: key }, update: {}, create: { idempotencyKey: key, amount: late.amount, currencyCode: late.currency, status: 'processing', reason: 'Payment arrived after the hold expired', paymentId: late.paymentId, orderId } });
-  if (refund.status === 'succeeded') return;
-  let result: any;
-  try { result = await providerRefund({ provider, paymentId: intentId, amount: late.amount, currency: late.currency, idempotencyKey: key }); }
-  catch { await prisma.refund.update({ where: { id: refund.id }, data: { status: 'unknown' } }); return; }
-  const ok = result.status === 'succeeded';
-  await prisma.refund.update({ where: { id: refund.id }, data: { status: ok ? 'succeeded' : result.status === 'failed' ? 'failed' : 'unknown', providerRefundId: result.id || '', processedAt: ok ? new Date() : null } });
-  if (ok) {
-    await prisma.payment.update({ where: { id: late.paymentId }, data: { refundedAmount: late.amount, status: 'refunded' } });
-    const order = await prisma.ticketOrder.update({ where: { id: orderId }, data: { refundedCents: late.amount } });
-    if (order.paymentCollectionId) await prisma.paymentCollection.update({ where: { id: order.paymentCollectionId }, data: { refundedAmount: late.amount } });
+async function checkLateCollection(db: any, order: any, refund: any) {
+  const c = await db.paymentCollection.findUnique({ where: { id: order.paymentCollectionId } });
+  const expected = refund.status === 'succeeded' ? refund.amount : 0;
+  if (!c || c.id !== order.paymentCollectionId || c.refundedAmount !== expected ||
+      (c.amount !== undefined && c.amount !== refund.amount) || c.authorizedAmount !== refund.amount || c.metadata?.capturedAmount !== refund.amount ||
+      c.metadata?.providerStatus !== 'succeeded') {
+    throw new Error('Late refund collection mismatch; reconciliation required');
   }
+}
+
+/** One durable obligation for browser, webhook and staff. No provider I/O under a DB lock. */
+async function refundLatePayment(context: any, provider: any, orderId: string, intentId: string, actor: string | null, expectedId?: string): Promise<{ refundId: string; status: string }> {
+  const db = checkedClient(context.prisma);
+  const key = `late:${intentId}`;
+  const refund = await db.refund.findUnique({ where: { idempotencyKey: key }, include: { payment: true, order: true } });
+  const payment = refund?.payment, order = refund?.order;
+  const conflict = () => new Error('Late refund requires reconciliation');
+  if (!refund || !payment || !order || (expectedId && refund.id !== expectedId) ||
+      refund.orderId !== orderId || order.id !== orderId || order.status !== 'cancelled' ||
+      refund.paymentId !== payment.id || payment.orderId !== orderId || payment.paymentProviderId !== provider.id ||
+      payment.providerPaymentId !== intentId || payment.idempotencyKey !== `pi:${intentId}` ||
+      !order.paymentCollectionId || payment.paymentCollectionId !== order.paymentCollectionId ||
+      refund.amount <= 0 || refund.amount !== payment.amount || refund.amount !== order.totalCents ||
+      refund.currencyCode !== order.currencyCode || refund.currencyCode !== payment.currencyCode) throw conflict();
+  const { id: refundId, amount, currencyCode: currency } = refund;
+  await checkLateCollection(db, order, refund);
+  const local = await db.refund.findMany({ where: { paymentId: payment.id } });
+  if (local.length !== 1 || local[0].id !== refundId) throw conflict();
+  if (refund.status === 'succeeded') {
+    if (!refund.providerRefundId || payment.status !== 'refunded' || payment.refundedAmount !== amount || order.refundedCents !== amount) throw conflict();
+    return { refundId, status: refund.status };
+  }
+  if (payment.status !== 'succeeded' || payment.refundedAmount !== 0 || order.refundedCents !== 0) throw conflict();
+  if (refund.status === 'failed') return { refundId, status: refund.status };
+  if (!['processing', 'unknown'].includes(refund.status)) throw conflict();
+
+  if (provider.refundPaymentFunction !== 'stripe' || provider.getPaymentStatusFunction !== 'stripe') throw conflict();
+  const history = await getPaymentStatus({ provider, paymentId: intentId });
+  assertVenueIntent(history?.data, intentId, orderId);
+  assertCapturedCheckoutPayment(history, amount, currency);
+  if (history.refundsComplete !== true || !Array.isArray(history.refunds) ||
+      history.refunds.length > 1) throw conflict();
+  const matches = (r: any) => typeof r?.id === 'string' && r.id.length > 0 && r.payment_intent === intentId && r.amount === amount &&
+    r.metadata?.restaurantRefundKey === key && (r.metadata.orderId === undefined || r.metadata.orderId === orderId) && String(r.currency).toUpperCase() === currency.toUpperCase();
+  let receipt = history.refunds[0];
+  if (history.refunds.length) {
+    if (!matches(receipt) || (refund.providerRefundId && refund.providerRefundId !== receipt.id)) throw conflict();
+  } else {
+    // Never turn missing evidence into a fresh transfer after key retention.
+    const now = Date.now(), age = now - new Date(refund.createdAt).getTime();
+    if (refund.providerRefundId || !Number.isFinite(age) || age < 0 || age >= 23 * 3600000) throw conflict();
+    if (refund.providerData?.dispatchUntil > now) return { refundId, status: refund.status };
+    await checkLateCollection(db, order, refund);
+    // Claim this exact version. An interrupted sender can be recovered after the lease.
+    const claimed = await db.refund.updateMany({
+      where: { id: refundId, status: refund.status, updatedAt: refund.updatedAt, providerRefundId: '' },
+      data: { updatedAt: new Date(Math.max(now, refund.updatedAt.getTime() + 1)),
+        providerData: { ...refund.providerData, dispatchUntil: now + 60000 } },
+    });
+    if (claimed.count !== 1) {
+      const latest = await db.refund.findUnique({ where: { id: refundId } });
+      return latest?.status === 'succeeded' ? refundLatePayment(context, provider, orderId, intentId, actor, refundId) : { refundId, status: latest?.status || 'unknown' };
+    }
+    try {
+      if (Date.now() - new Date(refund.createdAt).getTime() >= 23 * 3600000) throw conflict();
+      const result = await providerRefund({ provider, paymentId: intentId, amount, currency, idempotencyKey: key });
+      receipt = result?.data;
+      if (!matches(receipt) || result.id !== receipt.id || result.status !== receipt.status || result.amount !== amount) throw conflict();
+    } catch (error) {
+      await db.refund.updateMany({ where: { id: refundId, status: 'processing' }, data: { status: 'unknown' } });
+      if (actor) throw error;
+      return { refundId, status: 'unknown' };
+    }
+  }
+  return finishTicketRefund(context, { refundId, paymentId: payment.id, orderId, actor, reason: refund.reason },
+    { id: receipt.id, status: receipt.status });
 }
 
 export async function completeTicketCheckout(_: any, { input }: any, context: any) {
@@ -271,16 +369,30 @@ async function finishTicketRefund(context: any, { refundId, paymentId, orderId, 
     const order = await tx.ticketOrder.findUnique({ where: { id: orderId } });
     await lockTransactionKey(tx, `event:${order.eventId}`);
     const refund = await tx.refund.findUnique({ where: { id: refundId } });
-    if (refund.status === 'succeeded') return { refundId: refund.id, status: 'succeeded' };
+    const late = refund.idempotencyKey.startsWith('late:');
+    if (late && (order.status !== 'cancelled' || refund.orderId !== orderId || refund.paymentId !== paymentId ||
+        (refund.providerRefundId && refund.providerRefundId !== result.id))) throw new Error('Late refund requires reconciliation');
+    if (late) {
+      const paid = await tx.payment.findUnique({ where: { id: paymentId } });
+      const posted = refund.status === 'succeeded';
+      if (!paid || paid.orderId !== orderId || paid.paymentCollectionId !== order.paymentCollectionId ||
+          paid.amount !== refund.amount || paid.status !== (posted ? 'refunded' : 'succeeded') ||
+          paid.refundedAmount !== (posted ? refund.amount : 0) || order.refundedCents !== (posted ? refund.amount : 0)) {
+        throw new Error('Late refund ledger mismatch; reconciliation required');
+      }
+      await checkLateCollection(tx, order, refund);
+    }
+    if (refund.status === 'succeeded' || (late && refund.status === 'failed')) return { refundId: refund.id, status: refund.status };
     await tx.refund.update({ where: { id: refund.id }, data: { status: ok ? 'succeeded' : result.status === 'failed' ? 'failed' : 'unknown', providerRefundId: result.id || '', providerData: result.data ? JSON.parse(JSON.stringify(result.data)) : undefined, processedAt: ok ? new Date() : null } });
     if (!ok) return { refundId: refund.id, status: result.status === 'failed' ? 'failed' : 'unknown' };
     const rows = await tx.refund.findMany({ where: { paymentId: paymentId } });
     const total = successfulRefundTotal(rows);
+    if (late && (rows.length !== 1 || total !== order.totalCents)) throw new Error('Late refund requires reconciliation');
     await tx.payment.update({ where: { id: paymentId }, data: { refundedAmount: total, status: total >= order.totalCents ? 'refunded' : 'partially_refunded' } });
     const full = total >= order.totalCents;
-    await tx.ticketOrder.update({ where: { id: orderId }, data: { refundedCents: total, status: full ? 'refunded' : 'partially_refunded' } });
+    await tx.ticketOrder.update({ where: { id: orderId }, data: { refundedCents: total, status: late ? 'cancelled' : full ? 'refunded' : 'partially_refunded' } });
     if (order.paymentCollectionId) await tx.paymentCollection.update({ where: { id: order.paymentCollectionId }, data: { refundedAmount: total } });
-    if (full) {
+    if (full && !late) {
       const tickets = await tx.ticket.findMany({ where: { orderId, status: { in: ['valid', 'checked_in'] } } });
       for (const t of tickets) {
         await tx.ticket.update({ where: { id: t.id }, data: { status: 'refunded', tokenHash: '' } });
@@ -293,12 +405,31 @@ async function finishTicketRefund(context: any, { refundId, paymentId, orderId, 
       }
     }
     await appendAuditEvent(tx, actor, { action: 'refund.succeeded', targetList: 'Refund', targetId: refund.id, after: { total }, reason });
-    return { refundId: refund.id, status: 'succeeded', notify: { amount: refund.amount, full } };
+    return { refundId: refund.id, status: 'succeeded', notify: late ? undefined : { amount: refund.amount, full } };
   }, { timeout: 30000, isolationLevel: 'Serializable' }).then(async (done: any) => {
     const { notify, ...answer } = done;
     if (notify) await sendRefundEmail(context, { orderId, amountCents: notify.amount, full: notify.full });
     return answer;
   });
+}
+
+/** Only the existing desk + refund operator may see these exception cards.
+ * No arbitrary filters, payment details, provider references or general Refund access. */
+export async function lateRefundDesk(_: any, { page = 1 }: { page?: number }, context: any) {
+  const access = { session: context.session };
+  if (!context.session?.itemId || !permissions.canAccessDashboard(access) ||
+      !permissions.canManageOrders(access) || !permissions.canIssueRefunds(access) ||
+      permissions.canReadPayments(access) || permissions.canManagePayments(access)) return null;
+  if (!Number.isSafeInteger(page) || page < 1 || page > 1000000) throw new Error('Invalid refund page');
+  const rows = await checkedClient(context.prisma).refund.findMany({
+    where: { idempotencyKey: { startsWith: 'late:' }, status: { in: ['processing', 'unknown', 'failed'] },
+      order: { is: { hiddenAt: null, status: 'cancelled' } } },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], skip: (page - 1) * 50, take: 51,
+    select: { id: true, status: true, order: { select: { orderNumber: true } } },
+  });
+  return { more: rows.length > 50, items: rows.slice(0, 50).map((r: any) => ({
+    orderNumber: r.order?.orderNumber, status: r.status, ...(r.status === 'failed' ? {} : { refundId: r.id }),
+  })) };
 }
 
 /** Staff retry of a refund left processing or unknown: the same Stripe key, so the money moves at most once. */
@@ -310,9 +441,7 @@ export async function retryTicketRefund(_: any, { input }: any, context: any) {
   const provider = await stripeProvider(context);
   const intentId = refund.payment.providerPaymentId;
   if (refund.idempotencyKey.startsWith('late:')) {
-    await refundLatePayment(context, provider, refund.orderId, intentId, { paymentId: refund.paymentId, amount: refund.amount, currency: refund.currencyCode });
-    const after = await prisma.refund.findUnique({ where: { id: refund.id } });
-    return { refundId: refund.id, status: after.status };
+    return refundLatePayment(context, provider, refund.orderId, intentId, context.session.itemId, refund.id);
   }
   // look for the refund at Stripe first: a key older than a day no longer dedupes there
   const status = await getPaymentStatus({ provider, paymentId: intentId });
@@ -345,7 +474,7 @@ export async function handleProviderWebhook(context: any, providerCode: string, 
           ? await prisma.ticketOrder.findUnique({ where: { id: claimedId }, select: { id: true } }) : null;
         if (claimedOrder) throw new Error('Payment correlation pending');
       } else {
-        await finalizePaidOrder(context, order.id, provider);
+        await finalizePaidOrder(context, order.id, provider, undefined, parsed.resource);
       }
     }
     await prisma.paymentWebhookEvent.update({ where: { id: inbox.id }, data: { status: 'processed', processedAt: new Date(), attempts: { increment: 1 } } });

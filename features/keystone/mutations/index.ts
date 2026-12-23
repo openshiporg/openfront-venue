@@ -14,7 +14,7 @@ import updateActiveUser from './updateActiveUser';
 import seedVenue from './seedVenue';
 import { constraintRefusal, constraintGraphQLError } from '../lib/constraint-errors';
 import { setRecordHidden } from './hidden';
-import { startTicketCheckout, completeTicketCheckout, lookupTicketOrder, transferTicket, refundTicketOrder, retryTicketRefund, ticketOrderView, myTicketOrders, resendOrderConfirmation } from './checkout';
+import { startTicketCheckout, completeTicketCheckout, lookupTicketOrder, transferTicket, refundTicketOrder, retryTicketRefund, ticketOrderView, myTicketOrders, lateRefundDesk, resendOrderConfirmation } from './checkout';
 import { submitInquiry, workInquiry, venueAvails, publicRooms } from './inquiries';
 import { venueDealMutations, viewVenueDeal, acceptVenueDeal, quoteVenueDeal } from './venueDeals';
 import { sendEmailConfirmation, confirmCustomerEmail } from './customers';
@@ -66,6 +66,7 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         lookupTicketOrder(email: String!, orderNumber: String!): JSON
         ticketOrderView(orderId: ID!, proof: String): JSON
         myTicketOrders: JSON
+        lateRefundDesk(page: Int!): JSON
         venueAvails(from: String, to: String, roomId: ID): JSON
         publicRooms: JSON
         viewVenueDeal(token: String!): JSON
@@ -132,6 +133,7 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         lookupTicketOrder: surfaceRefusals(lookupTicketOrder),
         ticketOrderView: surfaceRefusals(ticketOrderView),
         myTicketOrders: surfaceRefusals(myTicketOrders),
+        lateRefundDesk,
         venueAvails: surfaceRefusals(venueAvails),
         publicRooms: surfaceRefusals(publicRooms),
         viewVenueDeal: surfaceRefusals(viewVenueDeal),

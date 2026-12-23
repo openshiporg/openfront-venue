@@ -40,7 +40,11 @@ export function OrderView({ orderId, signedLink }: { orderId: string; signedLink
     <main className="max-w-2xl">
       <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{HEADING[order.status] || 'Your order'}</h1>
       <p className="mt-2 text-black/70">Order <span className="font-semibold text-black" data-testid="order-code">{order.orderNumber}</span>{order.status && !['paid'].includes(order.status) ? ` · ${words(order.status)}` : ''}</p>
-      {order.status === 'cancelled' && !tickets.length ? <p className="mt-4">Your hold ran out before the payment finished, so no tickets were issued. The payment is refunded to your card.</p> : null}
+      {order.status === 'cancelled' && !tickets.length ? <p className="mt-4">{
+        order.totalCents > 0 && order.refundedCents === order.totalCents
+          ? 'No tickets were issued. A full refund was issued to your card.'
+          : 'No tickets were issued. If you see a charge, contact the box office with your order number before paying again.'
+      }</p> : null}
       {ev ? <p className="mt-5 text-lg"><span className="font-semibold">{ev.title}</span><br /><span className="text-base text-black/70">{day(ev.showAt, tz)} · show {clock(ev.showAt, tz)}{ev.doorsAt ? ` · doors ${clock(ev.doorsAt, tz)}` : ''}{ev.room?.name ? ` · ${ev.room.name}${ev.room.city ? `, ${ev.room.city}` : ''}` : ''}</span></p> : null}
 
       {tickets.length ? <>
@@ -70,7 +74,7 @@ export function OrderView({ orderId, signedLink }: { orderId: string; signedLink
 
       {order.totalCents != null ? <dl className="mt-8 divide-y divide-black/10 border-y border-black/10 text-sm">
         {money.filter(([, v, optional]) => v != null && !(optional && !v)).map(([k, v]) => <div key={k} className={row}><dt>{k}</dt><dd>{usd(v as number, cur)}</dd></div>)}
-        <div className={`${row} text-base font-semibold`}><dt>Total paid</dt><dd>{usd(order.totalCents, cur)}</dd></div>
+        <div className={`${row} text-base font-semibold`}><dt>{order.status === 'cancelled' ? 'Order total' : 'Total paid'}</dt><dd>{usd(order.totalCents, cur)}</dd></div>
         {order.refundedCents ? <div className={row}><dt>Refunded</dt><dd>{usd(order.refundedCents, cur)}</dd></div> : null}
       </dl> : null}
       <p className="mt-8"><Link className={link} href="/">See all shows</Link></p>

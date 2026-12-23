@@ -9,21 +9,26 @@ import { DoorSalePanel } from '../components/DoorSalePanel';
 import { CashDrawerPanel } from '../components/CashDrawerPanel';
 import { Page, Row, Rows } from '../../components/ui-bits';
 
-export async function BoxOfficePage({ searchParams }: { searchParams: Promise<{ q?: string; take?: string }> }) {
+export async function BoxOfficePage({ searchParams }: { searchParams: Promise<{ q?: string; take?: string; refundPage?: string }> }) {
   await requireAnyPermission('canManageOrders', 'canIssueRefunds');
-  const { q, take: takeParam } = await searchParams;
+  const { q, take: takeParam, refundPage } = await searchParams;
+  const page = Math.min(1000000, Math.max(1, Math.floor(Number(refundPage)) || 1));
   const take = Math.min(200, Math.max(20, Math.floor(Number(takeParam)) || 20));
   const where = q ? { hiddenAt: { equals: null }, OR: [{ orderNumber: { contains: q.toUpperCase() } }, { guestEmail: { contains: q.toLowerCase() } }, { guestName: { contains: q, mode: 'insensitive' } }] } : { hiddenAt: { equals: null } };
-  const data = await gql(`query($where: TicketOrderWhereInput!, $take: Int!) {
+  const data = await gql(`query($where: TicketOrderWhereInput!, $take: Int!, $page: Int!) {
     ticketOrders(where: $where, orderBy: [{ createdAt: desc }], take: $take) { id orderNumber status totalCents refundedCents guestName guestEmail createdAt event { title } ticket_order { id ticketCode status } payments(where: { status: { in: ["succeeded", "partially_refunded"] } }) { id providerPaymentId } }
     events(where: { status: { in: ["presale", "on_sale", "doors", "in_progress"] } }, orderBy: [{ showAt: asc }], take: 20) { id title priceLevel_event(where: { status: { equals: "active" } }) { id name priceCents capacity sold held productionHeld sections { kind } } }
     storeSettingsRecords(take: 1) { refundApprovalThresholdCents }
-    refunds(where: { status: { in: ["processing", "unknown"] } }, orderBy: [{ createdAt: desc }], take: 50) { id amount status order { id orderNumber } }
+    lateRefundDesk(page: $page)
+    failedLate: refunds(where: { status: { equals: "failed" }, idempotencyKey: { startsWith: "late:" } }, orderBy: [{ createdAt: desc }], take: 50) { id amount currencyCode status order { orderNumber } }
+    refunds(where: { status: { in: ["processing", "unknown"] } }, orderBy: [{ createdAt: desc }], take: 50) { id amount currencyCode status order { id orderNumber } }
     authenticatedItem { ... on User { id role { canManageOrders canReadPayments } } }
     cashDrawers(orderBy: [{ openedAt: desc }], take: 10) { id label status openingFloatCents cashSalesCents cashRefundsCents expectedCents countedCents varianceCents varianceReason openedAt closedAt openedBy { id name } }
     managerApprovals(where: { status: { in: ["pending", "approved"] }, expiresAt: { gt: "${new Date().toISOString()}" } }, orderBy: [{ createdAt: desc }], take: 50) { id actionType targetId amount reason status expiresAt requestedBy { id name } }
-  }`, { where, take: take + 1 }).catch(() => null);
+  }`, { where, take: take + 1, page }).catch(() => null);
   if (!data) return <Page title="Box office"><p className="rounded-lg border p-6 text-sm text-muted-foreground">Box office could not load.</p></Page>;
+  const desk = data.lateRefundDesk;
+  const refundLink = (n: number) => '/dashboard/platform/box-office?' + new URLSearchParams({ q: q || '', take: String(take), refundPage: String(n) });
   const threshold = data.storeSettingsRecords?.[0]?.refundApprovalThresholdCents ?? 0;
   const approvals = data.managerApprovals;
   const levels = (data.events || []).flatMap((e: any) => (e.priceLevel_event || []).filter((l: any) => l.sections?.length).map((l: any) => ({ id: l.id, name: l.name, priceCents: l.priceCents, room: l.capacity - l.sold - l.held - l.productionHeld, eventId: e.id, eventTitle: e.title, reserved: l.sections.some((s: any) => s.kind !== 'ga') }))).filter((l: any) => l.room > 0);
@@ -44,9 +49,24 @@ export async function BoxOfficePage({ searchParams }: { searchParams: Promise<{ 
       ) : null}
       {closedDrawers.length || !canSeeReport ? null : <Link className="inline-flex min-h-11 items-center text-sm underline" href="/dashboard/platform/box-office/drawers">Drawer report by date</Link>}
       <OrderSearch initial={q} />
+      {desk && (desk.items.length || page > 1) ? (
+        <section className="space-y-2"><h2 className="text-sm font-medium">Expired hold refunds</h2>
+          <p className="text-sm">For failed refunds, ask finance to reconcile before issuing another refund.</p>
+          <Rows>{desk.items.map((r: any) => <Row key={r.refundId || r.orderNumber} title={r.orderNumber || 'Cancelled order'} status={r.status}
+            meta="No tickets issued" right={r.refundId ? <RetryRefund refundId={r.refundId} label="" /> : null} />)}</Rows>
+          {page > 1 ? <Link href={refundLink(page - 1)} className="mr-4 underline">Previous refunds</Link> : null}
+          {desk.more ? <Link href={refundLink(page + 1)} className="underline">More refunds</Link> : null}
+        </section>
+      ) : null}
+      {data.failedLate?.length ? (
+        <section className="space-y-2"><h2 className="text-sm font-medium">Failed refunds for expired holds</h2>
+          <p className="text-sm">Ask finance to reconcile these charges with Stripe before issuing another refund.</p>
+          <Rows>{data.failedLate.map((r: any) => <Row key={r.id} title={r.order?.orderNumber || 'Refund'} status={r.status} meta={money(r.amount, r.currencyCode)} />)}</Rows>
+        </section>
+      ) : null}
       {data.refunds?.length ? (
         <section className="space-y-2"><h2 className="text-sm font-medium">Refunds not confirmed by Stripe</h2>
-          <Rows>{data.refunds.map((r: any) => <Row key={r.id} title={r.order?.orderNumber || 'Refund'} status={r.status} meta={money(r.amount)} right={<RetryRefund refundId={r.id} label="" />} />)}</Rows>
+          <Rows>{data.refunds.map((r: any) => <Row key={r.id} title={r.order?.orderNumber || 'Refund'} status={r.status} meta={money(r.amount, r.currencyCode)} right={<RetryRefund refundId={r.id} label="" />} />)}</Rows>
         </section>
       ) : null}
       {pending.length ? (
