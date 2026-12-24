@@ -9,11 +9,11 @@
  * This defines the order of field types that correspond to view indices
  */
 export const VIEW_ORDER = [
-  "text",
-  "integer",
-  "timestamp",
   "select",
+  "text",
+  "timestamp",
   "relationship",
+  "integer",
   "multiselect",
   "@keystone-6/core/fields/types/calendarDay/views",
   "checkbox",

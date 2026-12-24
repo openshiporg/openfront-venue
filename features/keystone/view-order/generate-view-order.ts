@@ -169,6 +169,8 @@ function extractUniqueViews(jsonData: any) {
   
   for (const key in jsonData) {
     if (jsonData.hasOwnProperty(key)) {
+      // Keystone assigns no Admin view indices to omitted lists (e.g. SecretBox).
+      if (jsonData[key].graphql.isEnabled.query === false) continue;
       const fields = jsonData[key].fields;
       if (fields) {
         for (const fieldKey in fields) {

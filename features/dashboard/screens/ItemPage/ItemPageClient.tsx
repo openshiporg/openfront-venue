@@ -10,6 +10,7 @@ import { PUBLIC_REQUEST_ERROR, safeErrorSummary } from '@/features/dashboard/lib
 import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQueryClient } from '@tanstack/react-query'
+import { DraftCorrection } from './DraftCorrection'
 import { Fields } from '../../components/Fields'
 import { PageBreadcrumbs } from '../../components/PageBreadcrumbs'
 import { useInvalidFields } from '../../utils/useInvalidFields'
@@ -300,11 +301,14 @@ export function ItemPageClient({ list, item, itemId }: ItemPageClientProps) {
   const invalidFields = useInvalidFields(enhancedFields, value, isRequireds)
   
   // Check if we have changes using Keystone's exact pattern with enhanced fields
+  const readOnly = list.key === 'Seat' || list.key === 'ChartSection' ||
+    (list.key === 'SeatingChart' && enhancedFields.event_seatingChart?.itemView?.fieldMode !== 'edit')
   const hasChanges = useHasChanges('update', enhancedFields, value, initialValue)
 
   // Save handler following Keystone's exact pattern with save state
   const handleSave = useEventCallback(async (e?: React.FormEvent) => {
     if (e) e.preventDefault()
+    if (readOnly) return
 
     // Check for invalid fields - exact Keystone pattern
     const newForceValidation = invalidFields.size !== 0
@@ -320,10 +324,13 @@ export function ItemPageClient({ list, item, itemId }: ItemPageClientProps) {
       // Serialize only changed fields - exact Keystone pattern
       const changedData = serializeValueToOperationItem('update', enhancedFields, value, initialValue)
 
+      if (Object.keys(changedData).some(key => enhancedFields[key]?.itemView?.fieldMode === 'read')) {
+        throw new Error('Read-only field changed; reload before saving')
+      }
       const { errors } = await updateItemAction(list.key, initialValue.id as string, changedData)
 
       // Handle errors exactly like Keystone does
-      const error = errors?.find((x: any) => x.path === undefined || x.path?.length === 1)
+      const error = errors?.[0]
       if (error) {
         toast.error('Unable to save item', {
           description: error.message,
@@ -444,14 +451,14 @@ export function ItemPageClient({ list, item, itemId }: ItemPageClientProps) {
                 isDesktop={true}
               />
             )}
-            {hasChanges && (
+            {!readOnly && hasChanges && (
               <ResetButton 
                 hasChanges={hasChanges} 
                 onReset={handleReset}
                 isDesktop={true}
               />
             )}
-            <Button
+            {!readOnly && <Button
               size="sm"
               className="sm:text-sm text-xs"
               onClick={handleSave}
@@ -459,7 +466,7 @@ export function ItemPageClient({ list, item, itemId }: ItemPageClientProps) {
             >
               Save Changes
               <Check className="ml-1 stroke-[1.5px]" width="8" height="8" />
-            </Button>
+            </Button>}
           </div>
         }
       />
@@ -536,6 +543,7 @@ export function ItemPageClient({ list, item, itemId }: ItemPageClientProps) {
             )}
 
 
+            <DraftCorrection key={list.key + ':' + itemId} kind={list.key} id={itemId} />
             {/* Main Fields */}
             {Object.keys(fieldsSplit.mainFields).length > 0 && (
               <Fields

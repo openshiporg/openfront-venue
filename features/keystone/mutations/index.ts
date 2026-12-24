@@ -4,6 +4,9 @@ import redirectToInit from "./redirectToInit";
 import { storeLogoTypeDefs, storeLogo } from "./storeLogo";
 import { availability, createHold } from './inventory';
 import { operator } from './operators';
+import { createRoomChartDraft, roomChartDraftOutcome, fenceRoomChartDraft } from './draft';
+import { editDraftSection, appendDraftSeats, draftSectionOutcome, fenceDraftSection } from './sectionWrites';
+import { correctAdminDraft, confirmDraftRename } from './adminDraft';
 import { publishSeatingChart } from './charts';
 import { requestRefundApproval, decideRefundApproval } from './approvals';
 import { issueDoorSale, issueComp, previewDoorSale } from './doorSales';
@@ -45,6 +48,23 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
     typeDefs: graphql`
       input OperatorCommandInput { idempotencyKey: String! eventId: ID roomId: ID date: String rank: Int artistId: ID agencyId: ID expiresAt: String holdId: ID byHoldId: ID promoterId: ID notes: String phaseId: ID expenseId: ID data: JSON offerId: ID settlementId: ID dealId: ID productionHoldId: ID seatingChartId: ID title: String showAt: String doorsAt: String showTime: String doorsTime: String ageRestriction: String levelId: ID quantity: Int seatInventoryIds: [ID!] holdType: String releaseAt: String token: String ticketCode: String gate: String softGrossCents: Int hardGrossCents: Int sellerFeeCents: Int countIn: JSON countOut: JSON amountCents: Int reason: String approvedById: ID kind: String method: String reference: String status: String code: String issuer: String connectionId: ID externalEventId: String sellerName: String url: String csv: String filename: String mapping: JSON ticketId: ID externalTicketId: ID idChecked: Boolean name: String plusOnes: Int addedFor: String guestListEntryId: ID baseUrl: String approvalId: ID shiftId: ID certificateId: ID }
       input UserUpdateProfileInput { email: String name: String password: String onboardingStatus: String }
+      input AdminDraftTarget { managerId: ID! chartId: ID! roomId: ID! version: Int! revision: String! }
+      input AdminSeatCorrection {
+        id: ID! sectionId: ID! sectionRevision: String! revision: String!
+        label: String! row: String! number: String! x: Int! y: Int!
+        accessible: Boolean! companion: Boolean! obstructed: Boolean!
+      }
+      input DraftSectionReview {
+        managerId: ID! roomId: ID! chartId: ID! sectionId: ID! revision: String!
+        name: String! kind: String! capacity: Int! sort: Int!
+      }
+      input DraftSectionEdit { name: String! capacity: Int }
+      input DraftSeat {
+        row: String! number: String! label: String! x: Int! y: Int!
+        accessible: Boolean! companion: Boolean! obstructed: Boolean! status: String!
+      }
+      input DraftSeatBatch { seats: [DraftSeat!]! source: DraftSectionReview }
+      input RoomChartDraftInput { managerId: ID! roomId: ID! name: String! expectedVersion: Int! intent: String! }
       input CreateHoldInput { idempotencyKey: String! }
       input StartTicketCheckoutInput { holdId: ID! proof: String! email: String! name: String! ageAttested: Boolean idempotencyKey: String! }
       input CompleteTicketCheckoutInput { orderId: ID! proof: String! }
@@ -65,6 +85,9 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         eventAvailability(eventId: ID!): JSON
         lookupTicketOrder(email: String!, orderNumber: String!): JSON
         ticketOrderView(orderId: ID!, proof: String): JSON
+        confirmDraftRename(input: RoomChartDraftInput!, chartId: ID!, name: String!): Boolean
+        roomChartDraftOutcome(input: RoomChartDraftInput!): JSON
+        draftSectionOutcome(intent: String!, review: DraftSectionReview!, edit: DraftSectionEdit, batch: DraftSeatBatch): JSON
         myTicketOrders: JSON
         lateRefundDesk(page: Int!): JSON
         venueAvails(from: String, to: String, roomId: ID): JSON
@@ -99,6 +122,12 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         confirmCustomerEmail(userId: ID!, proof: String!): JSON
         updateActiveUser(data: UserUpdateProfileInput!): User
         seedVenue(section: String!, data: JSON!): JSON
+        createRoomChartDraft(input: RoomChartDraftInput!): JSON
+        fenceRoomChartDraft(input: RoomChartDraftInput!): JSON
+        correctAdminDraft(target: AdminDraftTarget!, name: String, seat: AdminSeatCorrection): JSON
+        editDraftSection(intent: String!, review: DraftSectionReview!, edit: DraftSectionEdit!): JSON
+        appendDraftSeats(intent: String!, review: DraftSectionReview!, batch: DraftSeatBatch!): JSON
+        fenceDraftSection(intent: String!, review: DraftSectionReview!, edit: DraftSectionEdit, batch: DraftSeatBatch): JSON
         publishSeatingChart(input: OperatorCommandInput!): JSON
         requestRefundApproval(input: RefundApprovalRequestInput!): JSON
         issueDoorSale(input: DoorSaleInput!): JSON
@@ -132,6 +161,9 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         eventAvailability: surfaceRefusals(availability),
         lookupTicketOrder: surfaceRefusals(lookupTicketOrder),
         ticketOrderView: surfaceRefusals(ticketOrderView),
+        confirmDraftRename: surfaceRefusals(confirmDraftRename),
+        roomChartDraftOutcome: surfaceRefusals(roomChartDraftOutcome),
+        draftSectionOutcome: surfaceRefusals(draftSectionOutcome),
         myTicketOrders: surfaceRefusals(myTicketOrders),
         lateRefundDesk,
         venueAvails: surfaceRefusals(venueAvails),
@@ -149,7 +181,9 @@ export function extendGraphqlSchema(baseSchema: GraphQLSchema) {
         createGaHold: createHold,
         createSeatHold: createHold,
         seedVenue,
-        publishSeatingChart, requestRefundApproval, decideRefundApproval, issueDoorSale, issueComp, previewDoorSale, refundDoorSale, openCashDrawer, closeCashDrawer, forceCloseCashDrawer,
+        correctAdminDraft,
+        editDraftSection, appendDraftSeats, fenceDraftSection,
+        createRoomChartDraft, fenceRoomChartDraft, publishSeatingChart, requestRefundApproval, decideRefundApproval, issueDoorSale, issueComp, previewDoorSale, refundDoorSale, openCashDrawer, closeCashDrawer, forceCloseCashDrawer,
         updateActiveUser, submitInquiry, workInquiry,
         startTicketCheckout, completeTicketCheckout, transferTicket, refundTicketOrder, retryTicketRefund, resendOrderConfirmation, sendEmailConfirmation, confirmCustomerEmail, setRecordHidden,
         ...editorMutations, ...venueDealMutations, acceptVenueDeal, ...operationsMutations, confirmAdvance,

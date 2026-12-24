@@ -1,0 +1,58 @@
+/*
+ * Rooms-only palette adapted from Loopo tokens/loopo.css at 191a4bc (MIT, see ../Loopo-LICENSE).
+ * It remaps the platform's own variables inside .scope, so shared controls follow it and nothing
+ * outside changes. Muted text is darker than Loopo's #747474 to stay readable on sunken bands.
+ */
+.scope {
+  --background: #ffffff;
+  --foreground: #202020;
+  --primary: #2d2d2d;
+  --primary-foreground: #ffffff;
+  --muted: #fafafa;
+  --muted-foreground: #696969;
+  --accent: #f4f4f5;
+  --accent-foreground: #202020;
+  --destructive: #c4282e;
+  --border: #ececec;
+  --input: #e1e1e1;
+  --ring: #fd4b23;
+  --room-accent-soft: #fff1ed;
+  --room-accent-text: #c2361a;
+  --room-positive: #0f7d4f;
+  --room-warning: #8a6000;
+  --room-warning-soft: #fdf6e3;
+  color: var(--foreground);
+}
+
+:global(.dark) .scope {
+  --background: #161616;
+  --foreground: #ededed;
+  --primary: #4a4a4a;
+  --primary-foreground: #ffffff;
+  --muted: #1f1f1f;
+  --muted-foreground: #999999;
+  --accent: #262626;
+  --accent-foreground: #ededed;
+  --destructive: #f87171;
+  --border: #262626;
+  --input: #333333;
+  --ring: #d63f1c;
+  --room-accent-soft: #3d1f18;
+  --room-accent-text: #f99b86;
+  --room-positive: #4ade80;
+  --room-warning: #f1ad41;
+  --room-warning-soft: #413319;
+}
+
+.card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--background);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.05);
+}
+
+.warning { background: var(--room-warning-soft); color: var(--room-warning); }
+.positive { color: var(--room-positive); }
+.draft { color: var(--room-accent-text); }
+.selected { background: var(--room-accent-soft); }

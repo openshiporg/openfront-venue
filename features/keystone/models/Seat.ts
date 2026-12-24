@@ -2,10 +2,12 @@ import { list, graphql } from '@keystone-6/core';
 import { text, integer, checkbox, json, select, relationship, timestamp, virtual } from '@keystone-6/core/fields';
 import { trackingFields } from './trackingFields';
 import { validateChartMutation } from '../lib/chart-validation';
-import { commandAccess, catalogAccessFor, permissions } from '../access';
+import { commandAccess } from '../access';
 
 export const Seat = list({
- access: catalogAccessFor('canManageRooms'),
+ ui: { hideDelete: true, itemView: { defaultFieldMode: 'read' }, createView: { defaultFieldMode: 'hidden' }, },
+ // Inserts advance the parent revision. Raw edits would invalidate reviewed plans silently.
+ access: commandAccess,
  hooks: { validate: args => validateChartMutation(args, 'seat') },
  fields: {
   row: text({}),

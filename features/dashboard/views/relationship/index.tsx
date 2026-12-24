@@ -46,6 +46,7 @@ export const Field = ({
         field={field}
         value={value}
         onChange={onChange}
+        isDisabled={!onChange}
         forceValidation={forceValidation}
       />
     </FieldContainer>

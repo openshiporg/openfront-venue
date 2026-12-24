@@ -5,6 +5,7 @@ import { commandAccess, catalogAccessFor, permissions } from '../access';
 
 /** A room the venue owns or leases. Each keeps its own address and time zone; capacity is the licensed occupant load. */
 export const Room = list({
+ ui: { hideDelete: true, },
  access: catalogAccessFor('canManageRooms'),
  
  fields: {
@@ -20,7 +21,7 @@ export const Room = list({
   description: text({ ui: { displayMode: 'textarea' } }),
   accessibilityNotes: text({ ui: { displayMode: 'textarea' } }),
   loadInNotes: text({ ui: { displayMode: 'textarea' } }),
-  seatingChart_room: relationship({ ref: 'SeatingChart.room', many: true }),
+  seatingChart_room: relationship({ ref: 'SeatingChart.room', many: true, ui: { createView: { fieldMode: 'hidden' }, itemView: { fieldMode: 'read' } }, access: { create: () => false, update: () => false } }),
   event_room: relationship({ ref: 'Event.room', many: true }),
   dateHold_room: relationship({ ref: 'DateHold.room', many: true }),
   inquiry_room: relationship({ ref: 'Inquiry.room', many: true }),

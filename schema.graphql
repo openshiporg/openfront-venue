@@ -7873,6 +7873,12 @@ type Mutation {
   confirmCustomerEmail(userId: ID!, proof: String!): JSON
   updateActiveUser(data: UserUpdateProfileInput!): User
   seedVenue(section: String!, data: JSON!): JSON
+  createRoomChartDraft(input: RoomChartDraftInput!): JSON
+  fenceRoomChartDraft(input: RoomChartDraftInput!): JSON
+  correctAdminDraft(target: AdminDraftTarget!, name: String, seat: AdminSeatCorrection): JSON
+  editDraftSection(intent: String!, review: DraftSectionReview!, edit: DraftSectionEdit!): JSON
+  appendDraftSeats(intent: String!, review: DraftSectionReview!, batch: DraftSeatBatch!): JSON
+  fenceDraftSection(intent: String!, review: DraftSectionReview!, edit: DraftSectionEdit, batch: DraftSeatBatch): JSON
   publishSeatingChart(input: OperatorCommandInput!): JSON
   requestRefundApproval(input: RefundApprovalRequestInput!): JSON
   issueDoorSale(input: DoorSaleInput!): JSON
@@ -8131,6 +8137,9 @@ type Query {
   eventAvailability(eventId: ID!): JSON
   lookupTicketOrder(email: String!, orderNumber: String!): JSON
   ticketOrderView(orderId: ID!, proof: String): JSON
+  confirmDraftRename(input: RoomChartDraftInput!, chartId: ID!, name: String!): Boolean
+  roomChartDraftOutcome(input: RoomChartDraftInput!): JSON
+  draftSectionOutcome(intent: String!, review: DraftSectionReview!, edit: DraftSectionEdit, batch: DraftSeatBatch): JSON
   myTicketOrders: JSON
   lateRefundDesk(page: Int!): JSON
   venueAvails(from: String, to: String, roomId: ID): JSON
@@ -8359,6 +8368,71 @@ input UserUpdateProfileInput {
   name: String
   password: String
   onboardingStatus: String
+}
+
+input AdminDraftTarget {
+  managerId: ID!
+  chartId: ID!
+  roomId: ID!
+  version: Int!
+  revision: String!
+}
+
+input AdminSeatCorrection {
+  id: ID!
+  sectionId: ID!
+  sectionRevision: String!
+  revision: String!
+  label: String!
+  row: String!
+  number: String!
+  x: Int!
+  y: Int!
+  accessible: Boolean!
+  companion: Boolean!
+  obstructed: Boolean!
+}
+
+input DraftSectionReview {
+  managerId: ID!
+  roomId: ID!
+  chartId: ID!
+  sectionId: ID!
+  revision: String!
+  name: String!
+  kind: String!
+  capacity: Int!
+  sort: Int!
+}
+
+input DraftSectionEdit {
+  name: String!
+  capacity: Int
+}
+
+input DraftSeat {
+  row: String!
+  number: String!
+  label: String!
+  x: Int!
+  y: Int!
+  accessible: Boolean!
+  companion: Boolean!
+  obstructed: Boolean!
+  status: String!
+}
+
+input DraftSeatBatch {
+  seats: [DraftSeat!]!
+  source: DraftSectionReview
+}
+
+input RoomChartDraftInput {
+  managerId: ID!
+  roomId: ID!
+  name: String!
+  expectedVersion: Int!
+  intent: String!
 }
 
 input CreateHoldInput {

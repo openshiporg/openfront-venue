@@ -37,7 +37,13 @@ export default async function seedVenue(_: any, { section, data }: { section: st
     }
     if (section === 'room') {
       const room = await one('room', { name: data.name }, { name: data.name, city: data.city, timezone: data.timezone, address: data.address, contact: data.contact, capacity: data.capacity, taxBps: data.taxBps, defaultFacilityFeeCents: data.defaultFacilityFeeCents, description: data.description || '', accessibilityNotes: data.accessibilityNotes || '', loadInNotes: data.loadInNotes || '' });
-      if (await tx.seatingChart.findFirst({ where: { roomId: room.id, name: data.chart.name } })) return { id: room.id };
+      await lockTransactionKey(tx, 'chart-create-room:' + room.id);
+      const charts = await tx.seatingChart.findMany({ where: { roomId: room.id }, select: { name: true }, take: 10001 });
+      if (charts.length > 10000) throw new Error('Room chart history requires review');
+      if (charts.some((c: any) => c.name === data.chart.name)) return { id: room.id };
+      if (charts.some((c: any) => c.name.trim().toLowerCase() === data.chart.name.trim().toLowerCase())) {
+        throw new Error('Chart name conflicts with an existing layout');
+      }
       const chart = await tx.seatingChart.create({ data: { roomId: room.id, name: data.chart.name, version: 1, status: 'draft' } });
       let sort = 0;
       for (const s of data.chart.sections) {
@@ -83,7 +89,7 @@ export default async function seedVenue(_: any, { section, data }: { section: st
       return { id: row.id };
     }
     throw new Error('Unknown setup section');
-  }, { timeout: 120000 });
+  }, { isolationLevel: 'ReadCommitted', timeout: 120000 });
 }
 
 async function seedEvent(tx: any, e: any, actor: string) {
