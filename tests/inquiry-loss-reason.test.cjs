@@ -19,7 +19,7 @@ function inquiry() {
       const i = cursor++;
       if (!(i in state)) state[i] = initial;
       return [state[i], value => { state[i] = value; }];
-    } },
+    }, useTransition: () => [false, run => run()] },
     'react/jsx-runtime': require('react/jsx-runtime'),
     'next/navigation': { useRouter: () => ({ refresh: () => calls.push('refresh') }) },
     '@/components/ui/button': { Button: 'button' },

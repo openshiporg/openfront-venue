@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,17 +11,20 @@ export function InquiryActions({ inquiryId, status }: { inquiryId: string; statu
   const [losing, setLosing] = useState(false);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
-  const [pending, setPending] = useState(false);
+  const [sending, setSending] = useState(false);
+  // Stays true until the refreshed status arrives, so no action is offered against the old one.
+  const [refreshing, startRefresh] = useTransition();
+  const pending = sending || refreshing;
   if (['won', 'lost'].includes(status)) return null;
   const move = async (to: string) => {
-    setPending(true); setError('');
+    setSending(true); setError('');
     try {
       await runTyped('workInquiry', 'JSON', {
         idempotencyKey: crypto.randomUUID(), inquiryId, status: to, reason: to === 'lost' ? reason : '',
       });
-      setReason(''); setLosing(false); router.refresh();
+      setReason(''); setLosing(false); startRefresh(() => router.refresh());
     } catch (e: any) { setError(e.message); }
-    finally { setPending(false); }
+    finally { setSending(false); }
   };
   return (
     <div className="flex flex-col items-start gap-2">
