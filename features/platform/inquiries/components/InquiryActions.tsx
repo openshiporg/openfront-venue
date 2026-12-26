@@ -15,8 +15,12 @@ export function InquiryActions({ inquiryId, status }: { inquiryId: string; statu
   if (['won', 'lost'].includes(status)) return null;
   const move = async (to: string) => {
     setPending(true); setError('');
-    try { await runTyped('workInquiry', 'JSON', { idempotencyKey: crypto.randomUUID(), inquiryId, status: to, reason }); setLosing(false); router.refresh(); }
-    catch (e: any) { setError(e.message); }
+    try {
+      await runTyped('workInquiry', 'JSON', {
+        idempotencyKey: crypto.randomUUID(), inquiryId, status: to, reason: to === 'lost' ? reason : '',
+      });
+      setReason(''); setLosing(false); router.refresh();
+    } catch (e: any) { setError(e.message); }
     finally { setPending(false); }
   };
   return (
@@ -24,11 +28,11 @@ export function InquiryActions({ inquiryId, status }: { inquiryId: string; statu
       <div className="flex flex-wrap gap-2">
         {status === 'new' ? <Button size="sm" variant="outline" className="min-h-11" disabled={pending} onClick={() => move('in_progress')}>Take it</Button> : null}
         <Button size="sm" className="min-h-11" disabled={pending} onClick={() => move('won')}>Won</Button>
-        {!losing ? <Button size="sm" variant="outline" className="min-h-11" onClick={() => setLosing(true)}>Lost</Button> : null}
+        {!losing ? <Button size="sm" variant="outline" className="min-h-11" disabled={pending} onClick={() => setLosing(true)}>Lost</Button> : null}
       </div>
       {losing ? (
         <div className="flex flex-wrap gap-2">
-          <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why was it lost?" aria-label="Reason lost" className="w-64" />
+          <Input readOnly={pending} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why was it lost?" aria-label="Reason lost" className="w-64" />
           <Button size="sm" variant="destructive" disabled={pending || !reason.trim()} onClick={() => move('lost')}>Mark lost</Button>
         </div>
       ) : null}
